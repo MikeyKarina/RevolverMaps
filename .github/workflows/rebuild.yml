@@ -1,0 +1,24 @@
+name: Rebuild RevolverMaps
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: revolvermaps
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Request one verified production build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -eu
+          [[ "$SITE_URL" =~ ^https://[a-zA-Z0-9.-]+$ ]]
+          curl --fail --max-time 290 -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/rebuild"

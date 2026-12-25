@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Administration | RevolverMaps</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="icon.svg">
+<style>
+[hidden]{display:none!important}body{min-height:100vh;background:#f9f9f9}header{background:#141414}
+main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100%;margin:8px 0}input{padding:8px}
+#notice{color:#922600;font-weight:bold}#summary{font-size:16px}.scroller{overflow:auto;max-height:420px}
+.metrics{display:flex;flex-wrap:wrap;gap:24px;margin:18px 0}.metrics strong{font-size:26px;display:block;color:#0d5087}
+#traffic{max-width:430px}td{overflow-wrap:anywhere}button{font-weight:normal;font-size:14px}
+#maps button{background:none;color:#002442;border:none;text-decoration:underline;padding:0;box-shadow:none;overflow-wrap:anywhere}
+</style></head><body>
+<header><div class="wrap"><a href="/" class="brand"><img src="revolvermaps.svg" alt="RevolverMaps"></a><nav id="main"><a href="/">Home</a><a href="/admin" class="active">Admin</a></nav></div></header>
+<div class="surface"><div class="wrap">
+<div class="hero"><h1>Administration</h1><div id="summary">Mike</div></div>
+<main><p role="status" id="notice"></p>
+<form id="login" hidden>
+<h2>Sign in</h2>
+<label>Username<input name="username" value="Mike" autocomplete="username" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<div id="first" hidden><p>Use your private setup key and replace the temporary password to activate the dashboard.</p>
+<label>Setup key<input name="setupKey" type="password" autocomplete="off"></label>
+<label>New password<input name="newPassword" type="password" minlength="12" autocomplete="new-password"></label></div>
+<button>Sign in</button></form>
+<section id="dashboard" hidden>
+<details id="prefs"><summary>Service keys, pricing and automation</summary>
+<form id="config">
+<p>Leave a saved secret empty to keep its value.</p>
+<label>Vercel production deploy hook<input type="password" name="hook" autocomplete="off"></label>
+<label>Resend API key<input type="password" name="resend" autocomplete="off"></label>
+<label>Verified sender email<input type="email" name="from"></label>
+<label>Private report recipient<input type="email" name="to"></label>
+<label><input type="checkbox" name="enabled" style="display:inline;width:auto"> Enable half-hourly rebuilds and emails</label>
+<label>OpenAI API key<input type="password" name="ai" autocomplete="off"></label>
+<label>Model<input name="model"></label>
+<label>Development focus<input name="focus" maxlength="500"></label>
+<label><input type="checkbox" name="develop" style="display:inline;width:auto"> Generate statistics improvements for approval</label>
+<label>Public price<input name="price" maxlength="50"></label>
+<label>Public plan details<input name="description" maxlength="260"></label>
+<label>Public contact email (optional)<input name="contact" type="email"></label>
+<button>Save settings</button><p id="saved" role="status"></p>
+</form></details>
+<h2>Development approvals</h2><p id="current"></p><div id="pending" hidden>
+<h3 id="subject"></h3><p id="explanation"></p><pre id="source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+<strong>Preview using sample visits</strong><div id="test"></div>
+<button id="accept" disabled>Approve for next build</button> <button id="reject">Reject</button></div>
+<p><button id="undo">Roll back last approval</button></p><p id="decision" role="status"></p>
+<details><summary>Decision history</summary><div class="scroller"><table id="decisions"></table></div></details>
+<button id="reload">Refresh</button> <button id="logout">Sign out</button>
+<div class="metrics" id="numbers"></div><p id="trend"></p>
+<div class="stats"><div><h2>Last 24 hours</h2><div id="traffic"></div></div>
+<div><h2>Countries</h2><div class="scroller"><table id="countries"></table></div></div></div>
+<h2>Maps</h2><p>Select a map to inspect its live locations and hourly counts.</p>
+<div class="scroller"><table id="maps"></table></div>
+<p><button id="prev">Previous</button> <button id="next">Next</button></p>
+<section id="detail" hidden><h3 id="maptitle"></h3><a id="view" target="_blank" rel="noopener">Live statistics ↗</a> <button id="csv" hidden>Export CSV</button>
+<div id="detailchart" style="max-width:400px"></div><div class="scroller"><table id="places"></table></div></section>
+<h2>Builds and emails</h2><p id="settings"></p><p id="stage"></p>
+<div class="scroller"><table id="events"></table></div>
+<details><summary>Change password</summary><form id="change">
+<label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
+<label>New password<input type="password" name="newPassword" minlength="12" autocomplete="new-password" required></label>
+<button>Update password</button></form></details>
+</section></main></div></div>
+<script src="build.js"></script><script src="globe.js"></script><script src="insight.js"></script><script src="admin.js"></script><script src="preferences.js"></script></body></html>

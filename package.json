@@ -1,0 +1,13 @@
+{
+  "name": "revolvermaps-reconstruction",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node":"24.x"},
+  "scripts": {
+    "build":"node scripts/build.js",
+    "dev":"node scripts/build.js && node scripts/serve.js",
+    "test":"node --test tests/site.test.js",
+    "vercel-cron":"node scripts/vercel-cron.js"
+  }
+}
