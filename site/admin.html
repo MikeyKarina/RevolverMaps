@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Administration | RevolverMaps</title>
-<link rel="stylesheet" href="style.css"><link rel="icon" href="icon.svg">
+<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="fonts.css">
+<title>Administration | RevolverMaps</title>
+<link rel="stylesheet" href="admin-style.css"><link rel="icon" href="icon.svg">
 <style>
 [hidden]{display:none!important}body{min-height:100vh;background:#f9f9f9}header{background:#141414}
 main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100%;margin:8px 0}input{padding:8px}
@@ -9,10 +10,10 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 .metrics{display:flex;flex-wrap:wrap;gap:24px;margin:18px 0}.metrics strong{font-size:26px;display:block;color:#0d5087}
 #traffic{max-width:430px}td{overflow-wrap:anywhere}button{font-weight:normal;font-size:14px}
 #maps button{background:none;color:#002442;border:none;text-decoration:underline;padding:0;box-shadow:none;overflow-wrap:anywhere}
-</style></head><body>
+</style></head><body class="admin">
 <header><div class="wrap"><a href="/" class="brand"><img src="revolvermaps.svg" alt="RevolverMaps"></a><nav id="main"><a href="/">Home</a><a href="/admin" class="active">Admin</a></nav></div></header>
 <div class="surface"><div class="wrap">
-<div class="hero"><h1>Administration</h1><div id="summary">Mike</div></div>
+<div class="hero"><h1>Admin dashboard</h1><div id="summary">Mike</div></div>
 <main><p role="status" id="notice"></p>
 <form id="login" hidden>
 <h2>Sign in</h2>
@@ -23,43 +24,73 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 <label>New password<input name="newPassword" type="password" minlength="12" autocomplete="new-password"></label></div>
 <button>Sign in</button></form>
 <section id="dashboard" hidden>
-<details id="prefs"><summary>Service keys, pricing and automation</summary>
+<div class="adminNav">
+<div class="actions"><button data-panel="overview" aria-pressed="true">Overview</button><button data-panel="inventory">Maps</button><button data-panel="members">People</button><button id="settingsButton" data-panel="development">Development</button><button data-panel="system">Activity & security</button></div>
+<div class="actions"><button id="reload" class="quiet">Refresh</button><button id="logout" class="quiet">Sign out</button></div></div>
+<section hidden id="members" class="panel">
+<div class="sectionTitle"><h2>People</h2><button id="addUser">+ Add person</button></div>
+<div class="peopleGrid"><div><div id="memberMix" class="chartRow"></div></div>
+<div><h3>Manage access</h3><p>Change a plan or extend access from its expiry date. Expired accounts restart today. Plan changes do not charge customers.</p>
+<div class="actions"><input type="search" id="findMember" placeholder="Search names and emails" aria-label="Search names and emails"><select id="filterMember" aria-label="Account status"><option>All</option><option>Requested</option><option>Active</option><option>Expired</option><option>Removed</option></select></div></div></div>
+<form id="manage" hidden><div class="sectionTitle"><h3 id="editTitle"></h3><button type="button" class="quiet" id="cancelEdit">Cancel</button></div>
+<div class="fields"><label>Username<input required name="name" pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32" autocomplete="off"></label>
+<label>Email address<input name="email" type="email" maxlength="254" required></label>
+<label>Password<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
+<label>Plan<select name="plan"><option>Trial</option><option>Starter</option><option>Plus</option><option>Pro</option><option>Studio</option></select></label>
+<label>Time to add<input type="number" name="amount" min="0" value="7" required></label>
+<label>Duration<select name="unit"><option>days</option><option>months</option><option>years</option></select></label></div>
+<p class="hint">Enter 0 to change just the plan. You can add up to ten years at a time.</p>
+<label id="resolveRow" hidden><input name="resolve" type="checkbox" style="display:inline;width:auto"> Close pending request after saving</label>
+<button id="savePerson">Save account</button></form>
+<p role="status" id="memberStatus"></p><div class="scroller"><table id="userTable"></table></div>
+</section>
+<section hidden class="panel" id="development"><details id="prefs"><summary>Service keys, pricing and automation</summary>
 <form id="config">
 <p>Leave a saved secret empty to keep its value.</p>
 <label>Vercel production deploy hook<input type="password" name="hook" autocomplete="off"></label>
 <label>Resend API key<input type="password" name="resend" autocomplete="off"></label>
 <label>Verified sender email<input type="email" name="from"></label>
 <label>Private report recipient<input type="email" name="to"></label>
-<label><input type="checkbox" name="enabled" style="display:inline;width:auto"> Enable half-hourly rebuilds and emails</label>
+<label><input type="checkbox" name="enabled" style="display:inline;width:auto"> Enable update emails on scheduled checks</label>
 <label>OpenAI API key<input type="password" name="ai" autocomplete="off"></label>
 <label>Model<input name="model"></label>
 <label>Development focus<input name="focus" maxlength="500"></label>
-<label><input type="checkbox" name="develop" style="display:inline;width:auto"> Generate statistics improvements for approval</label>
+<label><input type="checkbox" name="develop" style="display:inline;width:auto"> Enable AI development across the public website</label>
 <label>Public price<input name="price" maxlength="50"></label>
 <label>Public plan details<input name="description" maxlength="260"></label>
 <label>Public contact email (optional)<input name="contact" type="email"></label>
 <button>Save settings</button><p id="saved" role="status"></p>
 </form></details>
-<h2>Development approvals</h2><p id="current"></p><div id="pending" hidden>
+<h2>Website development</h2><p id="phase"></p>
+<details><summary id="coverage"></summary>
+<p>These checks show which archive features have shipped. Compare the result with the <a href="https://web.archive.org/web/20241002032830/https://www.revolvermaps.com/" target="_blank" rel="noopener">archived site</a> before confirming.</p>
+<div class="scroller"><table id="goals"></table></div></details>
+<form id="finish" hidden><p>Confirm only when you’re satisfied with the reconstruction. All later changes will need your approval. This switch is permanent.</p>
+<label><input type="checkbox" required style="display:inline;width:auto"> I have compared the live site with the archive.</label>
+<button>Confirm replica complete</button></form><p id="current"></p><div id="pending" hidden>
 <h3 id="subject"></h3><p id="explanation"></p><pre id="source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
-<strong>Preview using sample visits</strong><div id="test"></div>
+<p>Review the complete changes above. Approved JavaScript can affect every public visitor.</p>
 <button id="accept" disabled>Approve for next build</button> <button id="reject">Reject</button></div>
-<p><button id="undo">Roll back last approval</button></p><p id="decision" role="status"></p>
+<p><button id="undo">Restore previous website</button></p><p id="decision" role="status"></p>
 <details><summary>Decision history</summary><div class="scroller"><table id="decisions"></table></div></details>
-<button id="reload">Refresh</button> <button id="logout">Sign out</button>
-<div class="metrics" id="numbers"></div><p id="trend"></p>
-<div class="stats"><div><h2>Last 24 hours</h2><div id="traffic"></div></div>
-<div><h2>Countries</h2><div class="scroller"><table id="countries"></table></div></div></div>
-<h2>Maps</h2><p>Select a map to inspect its live locations and hourly counts.</p>
+</section>
+<section class="panel" id="overview">
+<div class="metrics" id="numbers"></div>
+<div class="analytics"><section><div class="sectionTitle"><h2>Visitor activity</h2><select id="period" aria-label="Chart period"><option value="24">24 hours</option><option value="168">7 days</option></select></div>
+<div id="traffic"></div><p class="hint" id="trend"></p></section>
+<section><h2>Top countries</h2><div class="chartRow" id="countryMix"></div></section></div>
+<p class="hint" id="scope"></p>
+<div class="scroller"><table id="countries"></table></div></section>
+<section class="panel" hidden id="inventory"><h2>Maps</h2><p>Select a map to inspect its live locations and hourly counts.</p>
 <div class="scroller"><table id="maps"></table></div>
 <p><button id="prev">Previous</button> <button id="next">Next</button></p>
 <section id="detail" hidden><h3 id="maptitle"></h3><a id="view" target="_blank" rel="noopener">Live statistics ↗</a> <button id="csv" hidden>Export CSV</button>
-<div id="detailchart" style="max-width:400px"></div><div class="scroller"><table id="places"></table></div></section>
-<h2>Builds and emails</h2><p id="settings"></p><p id="stage"></p>
+<h3>Embedding websites</h3><p>Reported hostnames for this widget, up to 100. Sites can suppress or misreport the hostname.</p><div class="scroller"><table id="hosts"></table></div><h3>Visitor locations</h3><div id="detailchart" style="max-width:400px"></div><div class="scroller"><table id="places"></table></div></section>
+</section><section class="panel" id="system" hidden><h2>Builds and emails</h2><p id="settings"></p><p id="stage"></p>
 <div class="scroller"><table id="events"></table></div>
 <details><summary>Change password</summary><form id="change">
 <label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
 <label>New password<input type="password" name="newPassword" minlength="12" autocomplete="new-password" required></label>
 <button>Update password</button></form></details>
-</section></main></div></div>
-<script src="build.js"></script><script src="globe.js"></script><script src="insight.js"></script><script src="admin.js"></script><script src="preferences.js"></script></body></html>
+</section></section></main></div></div>
+<script src="build.js"></script><script src="admin-globe.js"></script><script src="insight.js"></script><script src="admin.js"></script><script src="preferences.js"></script><script src="panels.js"></script><div class="mk">Recreated by Michael Karina · Reconstruction © 2026 Michael Karina</div></body></html>

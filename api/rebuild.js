@@ -1,8 +1,9 @@
 import {timingSafeEqual} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {db,history,reply,configured} from '../lib/db.js';
-import {settings,propose} from '../lib/control.js';
-import {releases} from '../lib/updates.js';
+import {advance} from '../lib/develop.js';
+import {settings} from '../lib/control.js';
+
 async function live(site){
   const r=await fetch(site+'/build.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000),redirect:'error'});
   if(!r.ok)throw Error();
@@ -14,25 +15,23 @@ export async function cycle(site,cfg,slot,pause=delay){
   const result={status:'Not verified',email:'Failed',message:'Could not read the current live build.'};
   try{
     const before=await live(site);
-    const level=Math.min(releases.length-1,before.stage+1);
-    await db('SET','rm:stage',level);
-    result.message='Vercel did not accept the deployment request.';
+    result.message='Could not prepare the site update.';
+    const report=await advance(cfg,before.revision||'base',slot);
+    result.message='Vercel did not accept the deployment request. '+report;
     const hook=await fetch(cfg.hook,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000)});
     if(!hook.ok)throw Error();
-    result.message='Build requested. No new production build was confirmed before timeout.';
+    result.message='Build requested. No new production build was confirmed before timeout. '+report;
     const start=Date.now();
     for(let i=0;i<29&&Date.now()-start<155000;i++){
       await pause(5500);
       let after;
       try{after=await live(site)}catch{continue}
       if(after.id===before.id)continue;
+      const expected=JSON.parse(await db('GET','rm:web'))?.id||'base';
+      if((after.revision||'base')!==expected)continue;
       result.status='Live';
       result.message='New build '+after.id+'. '+(after.total>=before.total?after.total-before.total+' new homepage visits. ':'Counter reset. ')+after.notes.join(' ');
-      if(after.approved?.id!==before.approved?.id)result.message+=after.approved?' Published statistics update: '+after.approved.title+'.':' Removed the previous statistics update.';
-      if(after.stage>=releases.length-1){
-        try{result.message+=' '+await propose(cfg)}
-        catch{result.message+=' Proposal generation failed. Check the model and API key.'}
-      }
+      result.message+=' '+report;
       break;
     }
   }catch{}

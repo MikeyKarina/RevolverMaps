@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {point,keyOK,hourList} from '../lib/db.js';
-import {parseProposal} from '../lib/control.js';
+
 import {report} from '../lib/updates.js';
 import rebuild from '../api/rebuild.js';
 test('allow only issued map ID formats',()=>{
@@ -17,11 +17,6 @@ test('aggregate approximate geography without storing IP',()=>{
 test('ignore stale counts and preserve large totals',()=>{
   assert.deepEqual(hourList(['0','20','99','10000000'],3,100*3600000),[0,10000000,0]);
   assert.match(report(10000000,[1,2],0,true)[0],/10,000,000/);
-});
-test('syntax check proposals without running them',()=>{
-  const p=code=>parseProposal(JSON.stringify({title:'test',summary:'test',code}));
-  assert.throws(()=>p('if('));
-  assert.ok(p('throw Error("not executed")').id);
 });
 test('no scheduler access without an authorization header',async()=>{
   const res={setHeader(){},hasHeader(){return false},end(){}};

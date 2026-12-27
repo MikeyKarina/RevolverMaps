@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My widgets | RevolverMaps</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+
+</head><body class="account"><header><div class="wrap"><a class="brand" href="/"><img alt="RevolverMaps" src="revolvermaps.svg"></a><nav id="main"><a href="/">Home</a><a href="/?target=gallery">Widgets</a><a href="account.html" class="active">My account</a></nav></div></header>
+<div class="surface"><div class="wrap"><main><div class="auth" id="auth">
+<section class="welcome"><span class="eyebrow">RevolverMaps</span><h1>Meet your audience.</h1>
+<div id="miniWorld"></div><p>Personalize a globe, share it with your readers and follow visits as they happen.</p><small>World cities</small></section>
+<section class="credentials"><h2 id="authTitle">My account</h2><p id="storage"></p><form hidden>
+<label>Username<input name="username" autocomplete="username" required pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32"></label>
+<label id="emailRow" hidden>Email address<input name="email" type="email" autocomplete="email" maxlength="254" disabled></label>
+<label>Password<input name="password" autocomplete="current-password" type="password" required minlength="10" maxlength="128"></label>
+<label id="repeat" hidden>Confirm password<input type="password" name="confirm" autocomplete="new-password" disabled maxlength="128"></label><p class="hint" id="rules" hidden>Use 3–32 letters, digits, underscores or hyphens for your username and at least 10 characters for your password.</p>
+<button id="submit" value="login">Sign in</button><button class="quiet" type="button" id="switch">Create account</button></form></section></div>
+<section hidden id="member"><div class="sectionTitle"><h1>My widgets</h1><button class="quiet" id="logout">Sign out</button></div>
+<p id="summary"></p><div class="metrics" id="usage"></div>
+<div class="sectionTitle"><h2>Visitor maps</h2><button id="create">+ New map</button></div><div id="list"></div><section id="pricing"></section></section>
+<p role="status" id="notice"></p><a href="demo.html">Try the live visitor demo</a></main></div></div>
+<script src="locations.js"></script><script src="globe.js"></script><script src="account.js"></script><div class="mk">Recreated by Michael Karina · Reconstruction © 2026 Michael Karina</div></body></html>

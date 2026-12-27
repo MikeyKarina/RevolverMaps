@@ -1,13 +1,17 @@
+import admin from './admin.js';
+import {temporary} from '../lib/temporary.js';
 import {configured,readMap,reply,keyOK} from '../lib/db.js';
 export default async function visits(req,res){
+  if(new URL(req.url,'https://localhost').searchParams.get('fn')==='admin')return admin(req,res);
   const id=new URL(req.url,'https://example.invalid').searchParams.get('i');
   if(!keyOK(id))return reply(res,400,{error:'Invalid map'});
   if(!['POST','GET'].includes(req.method))return reply(res,405,{});
-  if(!configured)return reply(res,200,{configured:false});
-  if(req.method==='POST'&&req.headers['sec-fetch-site']==='cross-site')return reply(res,403,{});
+
+  if(req.method==='POST'&&req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='https://'+req.headers.host)return reply(res,403,{});
   try{
+    if(!configured)return reply(res,200,temporary(id,req.method==='POST'?req.headers:null));
     const data=await readMap(id,req.method==='POST'?req.headers:null);
-    if(req.method==='GET')res.setHeader('Cache-Control','public, max-age=0, s-maxage=10, stale-while-revalidate=15');
+    if(req.method==='GET')res.setHeader('Cache-Control','public, max-age=0, s-maxage=2, stale-while-revalidate=2');
     return reply(res,200,data)
   }
   catch{return reply(res,503,{error:'Data unavailable'})}

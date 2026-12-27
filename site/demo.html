@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live visitor globe | RevolverMaps</title><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+<style>
+body{background:#f4f7fa}header{background:#141414}main{margin:18px 0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(260px,1fr);align-items:center;gap:30px}
+#screen{background:radial-gradient(ellipse at center,#0e4971,#001e38 75%);border-radius:4px;overflow:hidden}
+#screen a{color:white!important;text-shadow:none!important;font-size:14px;padding:6px}
+#screen button{bottom:7px!important;right:7px!important}
+#signal{font:700 13px Poppins,Arial;color:#0d5087}#signal:before{display:inline-block;content:"";height:9px;width:9px;background:currentColor;border-radius:50%;margin-right:7px}
+#signal[data-on="true"]{color:#137048}
+#total{display:block;font:700 44px/1.25 Montserrat,Arial;color:#002442;margin-top:10px}
+#qr svg{width:150px;height:150px;display:block}#qr{float:left;margin:0 12px 0 -8px}
+#invite{margin:22px 0 10px;padding-top:14px;border-top:1px solid #dce3e9;display:flow-root}
+#invite p{margin:0 0 12px}#invite a{font-size:14px}#link{width:100%;padding:7px;font-size:13px}
+#places{margin:10px 0;padding:0;list-style:none;font-size:14px}#places li{display:flex;align-items:center;gap:9px;padding:5px 0}#places img{width:19px}#places b{margin-left:auto}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:18px}#qr svg{width:124px;height:124px}}
+</style></head><body>
+<header><div class="wrap"><a href="/" class="brand"><img src="revolvermaps.svg" alt="RevolverMaps"></a><nav id="main"><a href="/">Home</a><a href="/?target=gallery">Widgets</a><a id="stats">Statistics</a></nav></div></header>
+<div class="surface"><div class="wrap">
+<div class="hero"><h1>Live visitor globe</h1><div id="summary">See each new widget load on the map.</div></div>
+<main><div id="screen"></div><section>
+<div id="signal" role="status">Connecting…</div><output id="total">–</output>widget visits
+<ul id="places"></ul><p class="note" id="mode"></p>
+<div id="invite"><div id="qr"></div><p>Scan to open the example website on another device.</p>
+<a id="open" class="button" target="_blank" rel="noopener">Open example site ↗</a></div>
+<input id="link" readonly aria-label="Example website address">
+<p class="note" id="help">Each load of the embedded widget adds a visit. Watching this screen does not increase the count.</p>
+<a href="demo.html" id="fresh">Start a new session</a>
+</section></main>
+</div></div>
+<script src="demo-config.js"></script><script src="qrcode.js"></script><script src="globe.js"></script><script src="demo.js"></script><div class="mk">Recreated by Michael Karina · Reconstruction © 2026 Michael Karina</div></body></html>

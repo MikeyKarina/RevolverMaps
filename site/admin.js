@@ -1,9 +1,9 @@
 const $=s=>document.querySelector(s),stage=EDITION.stage;
 let loaded=false;
-let offset=0,selected='',chart,detailChart;
+let offset=0,selected='',detailChart;
 const msg=text=>$('#notice').textContent=text;
 async function call(action,values={}){
-  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});
+  const r=await fetch(EDITION.tracking?'/api/admin':'/api/visits?fn=admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});
   const d=await r.json();
   if(r.status===401)location.reload();
   if(!r.ok)throw Error(d.error);
@@ -27,7 +27,8 @@ function exportCSV(rows){
 async function detail(id){
   selected=id;
   const r=await fetch('/api/visits?i='+id);if(!r.ok)throw Error('Map unavailable.');
-  const d=await r.json();if(selected!==id)return;
+  const [d,origin]=await Promise.all([r.json(),call('hosts',{id})]);if(selected!==id)return;
+  table('#hosts',['Website','Widget loads'],origin.hosts);
   $('#detail').hidden=false;$('#maptitle').textContent=id+' · '+d.total+' visits';
   $('#view').href='/?target=stats&i='+id;
   detailChart?.destroy();detailChart=RM.mount($('#detailchart'),{kind:'chart',stats:$('#view').href},d);
@@ -48,8 +49,7 @@ async function refresh(){
     let trend=stage>=3?'Previous 24 hours: '+sum(d.hours.slice(-48,-24))+' visits. ':'';
     if(stage>=4&&sum(d.hours))trend+='Weekly peak: '+Math.max(...d.hours)+' visits at '+new Date((Math.floor(Date.now()/3600000)-167+d.hours.indexOf(Math.max(...d.hours)))*3600000).toUTCString();
     $('#trend').textContent=trend;
-    const daily={total:d.total,hours:d.hours.slice(-24),places:[]};
-    if(chart)chart.update(daily);else chart=RM.mount($('#traffic'),{kind:'chart',stats:'#maps'},daily);
+    drawAnalytics(d);
     const pairs=[];
     for(let i=0;i<d.countries.length;i+=2){
       const [code,n]=d.countries.slice(i,i+2);
@@ -63,10 +63,18 @@ async function refresh(){
     }));
     $('#prev').disabled=offset===0;$('#next').disabled=offset+50>=d.num;
     $('#settings').textContent='Scheduler secret '+(d.automation?'present':'missing')+' · Current build '+EDITION.time;
-    if(!loaded||!$('#prefs').open)await loadSettings();
+    if(d.blob){
+      $('#settings').textContent='Private Blob connected. Visitor counts reflect this running server. Build '+EDITION.time;
+      for(const key of ['price','description','hook','contact','develop','model','focus','ai'])$('#config [name='+key+']').parentElement.hidden=true;
+      if(!loaded)await loadSettings();
+    }else if(d.temporary){
+      $('#settingsButton').hidden=true;
+      $('#settings').textContent='Preview mode. Counts, sessions and password changes apply only to this running server and can reset. Keys, approvals and email require persistent storage. Build '+EDITION.time;
+    }else if(!loaded||!$('#prefs').open)await loadSettings();
     $('#stage').textContent=EDITION.notes.at(-1);
     table('#events',['Time','Build','Email','Update'],d.events.map(e=>[new Date(e.time).toLocaleString(),e.status,e.email,e.message]));
     if(selected)await detail(selected);
+    if(!$('#members').hidden&&$('#manage').hidden)await loadPeople();
   }catch(e){msg(e.message)}
 }
 for(const name of ['login','change']){
@@ -85,5 +93,9 @@ window.addEventListener('DOMContentLoaded',()=>call('state').then(d=>{
   if(d.signedIn)return refresh();
   $('#login').hidden=false;$('#first').hidden=!d.setup;
   $('#first').querySelectorAll('input').forEach(i=>i.required=d.setup);
+  if(d.preview){
+    const f=$('#first input[name=newPassword]');f.disabled=true;f.parentElement.hidden=true;
+    $('#first p').textContent=d.blob?'Use your private setup key and password to sign in. You can change your password on the dashboard.':'Preview access requires your private setup key on every login. Password changes reset when the instance restarts.';
+  }
 }).catch(e=>msg(e.message)));
-setInterval(()=>{if(!document.hidden&&!$('#dashboard').hidden)refresh()},30000);
+setInterval(()=>{if(!document.hidden&&!$('#dashboard').hidden)refresh()},60000);

@@ -1,5 +1,10 @@
+import {manageMembers} from './account.js';
+import {overview} from '../lib/temporary.js';
+let previewPass=process.env.ADMIN_PASSWORD_HASH,active='',until=0;
 import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto';
-import {controls,save,decide,rollback} from '../lib/control.js';
+import {decide,rollback,finish} from '../lib/develop.js';
+import {persistent,readPrivate,changePrivate} from '../lib/private.js';
+import {controls,save,review} from '../lib/control.js';
 import {promisify} from 'node:util';
 import {db,batch,reply,configured,hourList} from '../lib/db.js';
 const hash=s=>createHash('sha256').update(s).digest();
@@ -16,7 +21,7 @@ async function verify(p,saved){
 export default async function admin(req,res){
   const fail=(message,status=403)=>reply(res,status,{error:message});
   res.setHeader('X-Frame-Options','DENY');
-  if(!configured)return fail('Connect Upstash Redis before signing in.',503);
+  if(!configured&&(!previewPass||!process.env.ADMIN_SETUP_KEY))return fail('Admin access is not configured.',503);
   if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json')||
     !req.headers.host||!(req.headers.origin==='https://'+req.headers.host||(!process.env.VERCEL&&req.headers.origin==='http://'+req.headers.host))||
     (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return fail('Invalid request');
@@ -26,6 +31,47 @@ export default async function admin(req,res){
     res.setHeader('Set-Cookie',`rmSession=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${token?28800:0}${process.env.VERCEL?'; Secure':''}`);
   }
   try{
+    if(!configured){
+      if(persistent){
+        const state=(await readPrivate('admin',action==='dashboard'?30000:0)).value;
+        previewPass=state.password||process.env.ADMIN_PASSWORD_HASH;
+        active=state.session||'';until=state.until||0;
+      }
+      const expectedPass=previewPass;
+      const authorized=!!cookie&&same(active,persistent?hash(cookie).toString('hex'):cookie)&&Date.now()<until;
+      async function issue(password){
+        const token=random(),expires=Date.now()+28800000;
+        if(persistent){
+          if(!await changePrivate('admin',s=>{
+            if((s.password||process.env.ADMIN_PASSWORD_HASH)!==expectedPass)return false;
+            s.password=password;s.session=hash(token).toString('hex');s.until=expires;return true;
+          }))return fail('Retry the login.');
+        }else{previewPass=password;active=token;until=expires}
+        setCookie(token);return reply(res,200,{ok:true});
+      }
+      if(action==='state')return reply(res,200,{setup:true,preview:true,blob:persistent,signedIn:authorized});
+      if(action==='login'){
+        if(body.username!=='Mike'||!same(body.setupKey,process.env.ADMIN_SETUP_KEY)||!await verify(body.password,previewPass))return fail('Check your username, password and private setup key.');
+        return await issue(expectedPass);
+      }
+      if(!authorized)return fail('Sign in again.',401);
+      if(action==='logout'){if(persistent)await changePrivate('admin',s=>{s.session='';return true});active='';setCookie('');return reply(res,200,{ok:true})}
+      if(action==='members'||action==='manage'){
+        try{return reply(res,200,await manageMembers(body))}
+        catch(e){return fail(/^(Choose|Enter a valid|The member|Username unavailable|Invalid member|Refresh and)/.test(e.message)?e.message:'Member update unavailable. Reload the list.',400)}
+      }
+      if(action==='dashboard')return reply(res,200,{...overview(null,Math.max(0,Number(body.offset)||0)),blob:persistent});
+      if(persistent&&action==='controls')return reply(res,200,await controls());
+      if(persistent&&action==='save')return await save(body)?reply(res,200,{ok:true}):fail('Check your service settings.',400);
+      if(persistent&&['finish','decide'].includes(action))return await review(action,body)?reply(res,200,{ok:true}):fail('Refresh the dashboard.',409);
+      if(action==='hosts'&&typeof body.id==='string')return reply(res,200,overview(body.id));
+      if(action==='change'){
+        const p=body.newPassword,salt=random();
+        if(typeof p!=='string'||p.length<12||p.length>128||!await verify(body.password,previewPass))return fail('Check your password and enter 12–128 new characters.');
+        return await issue(salt+'.'+await derive(p,salt));
+      }
+      return fail('Connect durable storage to save service settings.');
+    }
     const saved=await db('GET',passwordKey);
     if(action==='state')return reply(res,200,{setup:!saved,signedIn:!!(saved&&cookie&&same(await db('GET',sessionKey(cookie)),hash(saved).toString('hex')))});
     if(action==='login'||action==='change'){
@@ -56,7 +102,13 @@ export default async function admin(req,res){
     if(action==='controls')return reply(res,200,await controls());
     if(action==='save')return await save(body)?reply(res,200,{ok:true}):fail('Check the deploy hook, email addresses and enabled services.',400);
     if(action==='decide')return await decide(body.id,body.vote)?reply(res,200,{ok:true}):fail('The proposal has changed. Refresh the page.',409);
-    if(action==='rollback')return await rollback()?reply(res,200,{ok:true}):fail('No previous version available.',400);
+    if(action==='finish')return await finish(body.version)?reply(res,200,{ok:true}):fail('Site changed. Refresh and check the deployed revision.',409);
+    if(action==='rollback')return await rollback(body.version)?reply(res,200,{ok:true}):fail('Reject pending changes first or refresh the version list.',400);
+    if(action==='hosts'){
+      if(!/^(?:home|[a-f0-9]{24})$/.test(body.id))return fail('Invalid map',400);
+      const pairs=(await db('ZREVRANGE','rm:'+body.id+':hosts',0,99,'WITHSCORES')).flat();
+      return reply(res,200,{hosts:Array.from({length:pairs.length/2},(_,i)=>[pairs[i*2],Number(pairs[i*2+1])])});
+    }
     if(action==='dashboard'){
       const offset=Number.isSafeInteger(body.offset)&&body.offset>=0?body.offset:0;
       const [total,hours,countries,maps,num,events]=await batch([
@@ -64,7 +116,7 @@ export default async function admin(req,res){
         ['ZREVRANGE','rm:maps',offset,offset+49],['ZCARD','rm:maps'],['LRANGE','rm:history',0,335]
       ]);
       const counts=maps.length?await db('MGET',...maps.map(i=>'rm:'+i+':total')):[];
-      return reply(res,200,{total:Number(total),hours:hourList(hours,168),countries,num:Number(num),
+      return reply(res,200,{total:Number(total),hours:hourList(hours,168),countries:countries.flat(),num:Number(num),
         maps:maps.map((id,i)=>({id,total:Number(counts[i])})),events:events.map(s=>JSON.parse(s)),
         automation:!!process.env.CRON_SECRET,
         mail:!!(process.env.RESEND_API_KEY&&process.env.REPORT_TO&&process.env.REPORT_FROM)});
