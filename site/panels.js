@@ -105,5 +105,28 @@ $('#findMember').oninput=showPeople;$('#filterMember').onchange=showPeople;
 for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{
   for(const tab of document.querySelectorAll('[data-panel]'))tab.setAttribute('aria-pressed',String(tab===b));
   for(const section of document.querySelectorAll('#dashboard>.panel'))section.hidden=section.id!==b.dataset.panel;
+  if(b.dataset.panel==='moderation')loadReviews();
   if(b.dataset.panel==='members')loadPeople();
 };
+
+async function loadReviews(params){
+  const host=$('#reviewList'),status=$('#modStatus');
+  host.replaceChildren();status.textContent='Loading…';
+  try{
+    const data=await call(params?'moderate':'listReviews',params||{});
+    status.textContent=data.reviews.length?'':'No reviews yet.';
+    for(const review of data.reviews){
+      const card=document.createElement('article');card.className='reviewCard';
+      const head=document.createElement('strong'),copy=document.createElement('p');
+      head.textContent=[review.status,review.rating+'/5',review.author,review.share?'public name':'hide name',new Date(review.created).toLocaleString()].join(' · ');
+      copy.textContent=review.text;
+      card.append(head,copy);
+      for(const [action,label] of [['approved','Approve'],['rejected','Reject'],['pending','Return to pending']]){
+        if(action===review.status)continue;
+        const btn=document.createElement('button');btn.textContent=label;
+        btn.onclick=()=>loadReviews({id:review.id,status:action,previous:review.status});card.append(btn);
+      }
+      host.append(card);
+    }
+  }catch{status.textContent='Could not refresh. Open Reviews again to retry.'}
+}

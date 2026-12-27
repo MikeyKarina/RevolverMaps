@@ -117,9 +117,12 @@
     }
     return {lookup,light,haze};
   }
+  const textures={earth:'Blue Marble',blue:'Atlantic blue',silver:'Silver',night:'Night',dark:'Dark',magenta:'Magenta',amber:'Amber',aqua:'Aqua',forest:'Forest'};
+  const palettes={night:['#466ca2','#060c24'],dark:['#565e78','#161827'],magenta:['#ea7aca','#421d65'],amber:['#ffc569','#613023'],aqua:['#78ffe5','#066498'],forest:['#8fd699','#0b4349']};
   function paint(ctx,frame,grid,longitude,opt) {
     const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-    const land=opt.land&&rgb(opt.land),sea=opt.sea&&rgb(opt.sea);
+    const pair=Object.hasOwn(palettes,opt.theme)?palettes[opt.theme]:null;
+    const land=opt.land?rgb(opt.land):pair?.[0]&&rgb(pair[0]),sea=opt.sea?rgb(opt.sea):pair?.[1]&&rgb(pair[1]);
     const gain=(opt.brightness??100)/100,theme=opt.theme;
     const shift=Math.round(longitude*2048/360),out=frame.data;
     const {lookup,light,haze}=grid;
@@ -150,7 +153,7 @@
     if(link) {
       a.style.cssText='display:inline-block;color:#004680;font:bold 14px/28px Poppins,Arial,sans-serif;text-decoration:underline';
       box.append(a);
-      const update=d=>a.textContent='Visitor statistics · '+(d.offline?'Unavailable':d.total.toLocaleString()+(d.total===1?' visit':' visits'));
+      const update=d=>a.textContent=d.sample?'Example statistics':'Visitor statistics · '+(d.offline?'Unavailable':d.total.toLocaleString()+(d.total===1?' visit':' visits'));
       update(data);return {update};
     }
     style.aspectRatio=flat||chart?'2':'1';
@@ -445,7 +448,12 @@
       }
     }
     raf=requestAnimationFrame(tick);
-    return {update,setDotSize,destroy(){cancelAnimationFrame(raf);observer.disconnect();box.remove()}};
+    return {update,setDotSize,appearance(theme,dot,color){
+      if(Object.hasOwn(textures,theme))opt.theme=theme;
+      if(color)opt.color=color;
+      if(dot)setDotSize(dot);
+      changed=true;
+    },destroy(){cancelAnimationFrame(raf);observer.disconnect();box.remove()}};
   }
-  window.RM={live,mount,subscribe,demo,empty};
+  window.RM={textures,live,mount,subscribe,demo,empty};
 })();

@@ -75,5 +75,271 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "gallery"
+        }
+      ],
+      "destination": "/widgets.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setupgl"
+        }
+      ],
+      "destination": "/visitor-globe.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setup"
+        }
+      ],
+      "destination": "/classic-globe.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setupminigl"
+        }
+      ],
+      "destination": "/mini-globe.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setupmini"
+        }
+      ],
+      "destination": "/classic-mini.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setupplain"
+        }
+      ],
+      "destination": "/visitor-map.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setup2d"
+        }
+      ],
+      "destination": "/classic-map.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setupbutton"
+        }
+      ],
+      "destination": "/globe-button.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setuplink"
+        }
+      ],
+      "destination": "/visitor-counter.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "setup24"
+        }
+      ],
+      "destination": "/hourly-chart.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "install"
+        }
+      ],
+      "destination": "/installation.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "styles"
+        }
+      ],
+      "destination": "/globe-styles.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "pricing"
+        }
+      ],
+      "destination": "/pricing.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "news"
+        }
+      ],
+      "destination": "/news.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "faq"
+        }
+      ],
+      "destination": "/help.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "colorpicker"
+        }
+      ],
+      "destination": "/color-picker.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "terms"
+        }
+      ],
+      "destination": "/terms.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "privacy"
+        }
+      ],
+      "destination": "/privacy.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "imprint"
+        }
+      ],
+      "destination": "/imprint.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "info"
+        }
+      ],
+      "destination": "/contact.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "stats"
+        }
+      ],
+      "destination": "/statistics.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "target",
+          "value": "ip"
+        }
+      ],
+      "destination": "/my-ip.html",
+      "permanent": false
+    }
   ]
 }

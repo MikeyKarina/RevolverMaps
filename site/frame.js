@@ -1,6 +1,6 @@
 (() => {
   const q=new URLSearchParams(location.search),id=q.get('i');
-  if(!/^[a-f0-9]{24}$/.test(id))return;
+  if(id!=='demo'&&!/^[a-f0-9]{24}$/.test(id))return;
   const opt={space:q.get('sky')!=='0',kind:q.get('kind')||'globe',stats:'/?target=stats&i='+id,theme:q.get('theme'),counter:(q.get('kind')||'globe')==='globe'?q.get('counter')==='1':q.get('counter')!=='0',
     labels:q.get('labels')!=='0',speed:Math.max(-15,Math.min(15,Number(q.get('rs')??3))),
     dot:Math.max(1,Math.min(10,Number(q.get('dot'))||3))};
@@ -12,7 +12,7 @@
   for(const k of ['land','sea','halo','recent'])if(/^#[0-9a-f]{6}$/i.test(q.get(k)))opt[k]=q.get(k);
   if(['Poppins','Montserrat','Raleway','Arial','Times','Palatino','Georgia','Verdana'].includes(q.get('font')))opt.font=q.get('font');
   if(['lightRound','light','darkRound','dark','outline','pin','two'].includes(q.get('label')))opt.label=q.get('label');
-  const populated=['globe','map',null].includes(opt.kind)&&q.get('sample')!=='0';
+  const populated=id!=='demo'&&['globe','map',null].includes(opt.kind)&&q.get('sample')!=='0';
   const compose=d=>populated?{...d,backdrop:true,realPlaces:d.places.length,places:[...d.places,...RM.demo.places]}:d;
   const host=document.getElementById('widget');
   if(opt.kind==='globe'){
@@ -21,5 +21,5 @@
     document.body.style.background=opt.space?'#020712':opt.bg||'transparent';
   }
   const w=RM.mount(host,opt,compose(RM.empty()));
-  RM.subscribe(id,true,d=>w.update(compose(d)),undefined,host);
+  RM.subscribe(id,id!=='demo',d=>w.update(compose(d)),undefined,host);
 })();

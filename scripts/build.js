@@ -1,3 +1,5 @@
+import {publish,pages,base as publicOrigin} from './seo.js';
+import {catalog} from '../lib/plans.js';
 import {cp,mkdir,writeFile,readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {files,compile,revision,targets} from '../lib/replica.js';
@@ -17,7 +19,7 @@ if(configured){
 }
 const preview=!configured&&process.env.DEMO_LAN==='1';
 if(!configured&&!preview){
-  stage=6;doc.features=targets.map(t=>t[0]);doc.id='investor';doc.title='Investor preview · 1,000 sample cities and live widgets';
+  stage=6;doc.features=targets.map(t=>t[0]);doc.id='investor';doc.title='The homepage uses preset cities. Personal embeds count actual loads.';
 }
 if(preview){
   const step=Math.min(targets.length,Number(process.env.DEMO_STEP)||0);
@@ -26,7 +28,7 @@ if(preview){
   doc.id='preview-'+step;
 }
 const contact=published.contact||process.env.PUBLIC_CONTACT_EMAIL||'';
-const edition={demoStep:preview?doc.features.length:undefined,revision:doc.id,features:doc.features,rules:doc.rules,published,approved,time:time.toISOString(),id,stage,tracking,total,hours:hours.slice(-24),
+const edition={catalog,pages,publicOrigin,demoStep:preview?doc.features.length:undefined,revision:doc.id,features:doc.features,rules:doc.rules,published,approved,time:time.toISOString(),id,stage,tracking,total,hours:hours.slice(-24),
   notes:[...(tracking?report(total,hours,stage,tracking):['Temporary memory for new visits. Offline previews use sample data.']),doc.title],contact:/^[a-z0-9_.+-]+@[a-z0-9.-]+$/i.test(contact)?contact:''};
 const compiled=compile(base,doc);
 await mkdir('dist',{recursive:true});
@@ -38,3 +40,5 @@ if(configured&&(!process.env.VERCEL||process.env.VERCEL_ENV==='production'))awai
 await writeFile('dist/build.json',JSON.stringify(edition));
 await writeFile('dist/build.js','window.EDITION='+JSON.stringify(edition)+';');
 console.log('Generated RevolverMaps edition',id,'stage',stage);
+
+await publish(compiled["index.html"]);

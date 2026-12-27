@@ -25,8 +25,9 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 <button>Sign in</button></form>
 <section id="dashboard" hidden>
 <div class="adminNav">
-<div class="actions"><button data-panel="overview" aria-pressed="true">Overview</button><button data-panel="inventory">Maps</button><button data-panel="members">People</button><button id="settingsButton" data-panel="development">Development</button><button data-panel="system">Activity & security</button></div>
+<div class="actions"><button data-panel="overview" aria-pressed="true">Overview</button><button data-panel="inventory">Maps</button><button data-panel="members">People</button><button data-panel="moderation">Reviews</button><button id="settingsButton" data-panel="development">Development</button><button data-panel="system">Activity & security</button></div>
 <div class="actions"><button id="reload" class="quiet">Refresh</button><button id="logout" class="quiet">Sign out</button></div></div>
+<section hidden class="panel" id="moderation"><h2>Customer reviews</h2><p>Verify the author and check for personal details before publishing. Only approved reviews appear publicly. Changes may take 30 seconds.</p><div role="status" id="modStatus"></div><div id="reviewList"></div></section>
 <section hidden id="members" class="panel">
 <div class="sectionTitle"><h2>People</h2><button id="addUser">+ Add person</button></div>
 <div class="peopleGrid"><div><div id="memberMix" class="chartRow"></div></div>
@@ -36,7 +37,7 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 <div class="fields"><label>Username<input required name="name" pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32" autocomplete="off"></label>
 <label>Email address<input name="email" type="email" maxlength="254" required></label>
 <label>Password<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
-<label>Plan<select name="plan"><option>Trial</option><option>Starter</option><option>Plus</option><option>Pro</option><option>Studio</option></select></label>
+<label>Plan<select name="plan"><option>Trial</option><option>Starter</option><option>Plus</option><option>Pro</option><option>Agency</option><option>Studio</option></select></label>
 <label>Time to add<input type="number" name="amount" min="0" value="7" required></label>
 <label>Duration<select name="unit"><option>days</option><option>months</option><option>years</option></select></label></div>
 <p class="hint">Enter 0 to change just the plan. You can add up to ten years at a time.</p>
@@ -93,4 +94,4 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 <label>New password<input type="password" name="newPassword" minlength="12" autocomplete="new-password" required></label>
 <button>Update password</button></form></details>
 </section></section></main></div></div>
-<script src="build.js"></script><script src="admin-globe.js"></script><script src="insight.js"></script><script src="admin.js"></script><script src="preferences.js"></script><script src="panels.js"></script><div class="mk">Recreated by Michael Karina · Reconstruction © 2026 Michael Karina</div></body></html>
+<script src="build.js"></script><script src="admin-globe.js"></script><script src="insight.js"></script><script src="admin.js"></script><script src="preferences.js"></script><script src="panels.js"></script><div class="mk">© 2026 Michael Karina. All rights reserved.</div></body></html>

@@ -1,3 +1,5 @@
+import {list,submit} from '../lib/reviews.js';
+import {limits as plans,catalog} from '../lib/plans.js';
 import {persistent,memberRecord,writeMember,readPrivate,changePrivate} from '../lib/private.js';
 import {createCipheriv,createDecipheriv,scrypt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
@@ -35,7 +37,6 @@ async function store(k,value,ttl=0,nx=false){
   if(memory.size>=2000)memory.delete(memory.keys().next().value);
   memory.set(k,{value,until:Date.now()+(ttl||604800)*1000});return true;
 }
-const plans={Trial:10,Starter:1,Plus:5,Pro:15,Studio:50};
 function validEmail(email){
   const v=typeof email==='string'?email.trim().toLowerCase():'';
   return v.length<=254&&/^[^\s@]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(v)&&!v.includes('..')?v:null;
@@ -107,6 +108,7 @@ export default async function account(req,res){
   }
   const done=user=>reply(res,200,{temporary:!configured&&!persistent,blob:persistent,user:user?profile(user):null});
   try{
+    if(action==='reviews')return reply(res,200,{reviews:await list(true)});
     if(action==='logout'){if(token)await store(session(token),'',1);cookie('');remember(backup?.user,'');return done(null)}
     if(['login','register'].includes(action)){
       const rate='rm:account-rate:'+hash(String(req.headers['x-real-ip']||'local'))+':'+Math.floor(Date.now()/600000);
@@ -142,10 +144,14 @@ export default async function account(req,res){
     if(user?.removed||(user?.epoch||0)!==Number(epoch||0))user=null;
     if(action==='status')return done(user);
     if(!user)return fail('Sign in first.',401);
+    if(action==='submitReview'){
+      if(!await submit(user.name,body))return fail('One review per account. Use 1–5 stars and 10–500 characters without links or email addresses.',400);
+      return reply(res,201,{status:'pending'});
+    }
     if(action==='requestPlan'){
       if(configured)return fail('Plan requests are unavailable on this installation.',503);
       const email=validEmail(user.email||body.email);
-      if(!email||!Object.hasOwn(plans,body.plan)||body.plan==='Trial'||![1,3,6,12].includes(body.months))return fail('Check your email, plan and billing period.');
+      if(!email||typeof body.plan!=='string'||!Object.hasOwn(plans,body.plan)||body.plan==='Trial'||!Number.isInteger(body.months)||(!Object.hasOwn(catalog.rates,body.months)&&![3,6].includes(body.months)))return fail('Check your email, plan and billing period.');
       if(user.request?.plan===body.plan&&user.request.months===body.months)return done(user);
       if(user.request&&Date.now()-user.request.created<30000)return fail('Please wait 30 seconds before changing your request.');
       user.email=email;

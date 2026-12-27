@@ -1,3 +1,4 @@
+import {list,moderate} from '../lib/reviews.js';
 import {manageMembers} from './account.js';
 import {overview} from '../lib/temporary.js';
 let previewPass=process.env.ADMIN_PASSWORD_HASH,active='',until=0;
@@ -55,6 +56,8 @@ export default async function admin(req,res){
         return await issue(expectedPass);
       }
       if(!authorized)return fail('Sign in again.',401);
+      if(action==='moderate'&&!await moderate(body))return fail('Refresh reviews and try again.',409);
+      if(action==='listReviews'||action==='moderate')return reply(res,200,{reviews:await list(false)});
       if(action==='logout'){if(persistent)await changePrivate('admin',s=>{s.session='';return true});active='';setCookie('');return reply(res,200,{ok:true})}
       if(action==='members'||action==='manage'){
         try{return reply(res,200,await manageMembers(body))}
@@ -96,6 +99,8 @@ export default async function admin(req,res){
       setCookie(token);return reply(res,200,{ok:true});
     }
     if(!saved||!cookie||!same(await db('GET',sessionKey(cookie)),hash(saved).toString('hex')))return fail('Sign in again.',401);
+      if(action==='moderate'&&!await moderate(body))return fail('Refresh reviews and try again.',409);
+      if(action==='listReviews'||action==='moderate')return reply(res,200,{reviews:await list(false)});
     if(action==='logout'){
       await db('DEL',sessionKey(cookie));setCookie('');return reply(res,200,{ok:true});
     }

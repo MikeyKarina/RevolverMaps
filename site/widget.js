@@ -9,5 +9,11 @@
     (kind==='link'?'height:30px;':'height:auto;aspect-ratio:'+(['map','chart'].includes(kind)?'2':'1'));
   frame.src=url.origin+'/widget.html'+url.search;
   frame.referrerPolicy='origin';
-  script.parentNode.insertBefore(frame,script);
+  // A document containing only the snippet is parsed as a script in <head>.
+  // Keep the normal inline placement in HTML blocks and posts.
+  if(document.head?.contains(script)){
+    const show=()=>document.body?.append(frame);
+    if(document.body)show();
+    else document.addEventListener('DOMContentLoaded',show,{once:true});
+  }else script.parentNode?.insertBefore(frame,script);
 })();

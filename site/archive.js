@@ -23,16 +23,12 @@ function applyArchive(page,main,widgets){
     const mini=make('div');mini.className='mini';$('.mini').replaceWith(mini);
     const thumb=make('span');thumb.style='display:block;width:36px;margin:auto';mini.append(thumb);
     RM.mount(thumb,{kind:'button',static:true,stats:'?target=stats&i=demo'});
-    if(page==='home'){
-      const quick=make('div');quick.className='note';
-      quick.append('Other sizes and designs · ',link('setup','Classic Globe'),' · ',link('setup2d','Classic 2D Map'),' · ',link('setupmini','Classic Mini Globe'));
-      main.insertBefore(quick,$('#pricing'));
-    }
+
   }
   if(feature('gallery')&&page==='gallery'){
     const details=[
       ['Responsive sizing and transparent backgrounds','Drag to rotate and double-click to zoom','Country flags and recent locations'],
-      ['Fixed width and dark background','Counter with public statistics'],
+      ['Fixed width and dark background','Optional counter with public statistics'],
       ['Compact rotating globe for sidebars','Configurable colors and rotation'],
       ['Compact globe on a dark background','Minimal labels'],
       ['Every location is visible at once','Rectangular map with city labels'],
@@ -49,21 +45,15 @@ function applyArchive(page,main,widgets){
   }
   if(feature('mobile')){
     document.body.classList.add('archive-mobile');
-    if(page==='home'){
-      const mobile=make('div');mobile.className='mobile-gallery';
-      for(const key of ['setupgl','setupminigl','setupplain','setupbutton','setuplink','setup24']){
-        const a=link(key);a.append(make('span',widgets[key][4]));mobile.append(a);
-      }
-      main.insertBefore(mobile,$('#pricing'));
-    }
+
   }
   if(feature('help')&&page==='faq'){
     main.prepend(link('faq#combine_widgets','Use multiple widgets'),' · ',link('faq#update','Update a map'));
     for(const [id,q,a] of [
-      ['combine_widgets','Can multiple widgets share visits?','Set the same widget ID on both. Each embedded widget load increments that counter, so place one counting widget per page.'],
-      ['update','How can I change a widget without losing its count?','Find the 24-character ID in the old snippet. Enter it in the new configurator before copying the replacement. This applies to maps on this service only.'],
+      ['combine_widgets','Can multiple widgets share visits?','Use the same map from your account for both. Each embedded widget load increments that counter, so place one counting widget per page.'],
+      ['update','How can I change a widget without losing its count?','Find the 24-character ID in the old snippet. Choose Customize beside that map in My account and copy the new code. This applies to maps on this service only.'],
       ['blogger','Blogger and blog layouts','Use an HTML/JavaScript gadget where you want the map to appear. Paste the snippet and check the published page.'],
-      ['wordpress','WordPress and other site builders','Use a custom HTML block on a site that accepts JavaScript. If the editor strips scripts, share your public statistics link instead.'],
+      ['wordpress','WordPress and other site builders','Place a Custom HTML block where you want the map. If the editor removes scripts, try the Iframe format. Check the published page to make sure the frame was saved.'],
       ['wix','Embedded HTML and Wix','Place the snippet inside an HTML embed. Set enough height for the chosen globe width.'],
       ['https','Does the widget support HTTPS?','Use the HTTPS URL from your production domain. Allow that domain in your page’s script and frame policies.'],
       ['render','What if the globe is blank?','Enable JavaScript and canvas rendering. If your browser blocks the embedded frame, open its public statistics directly.']
@@ -81,21 +71,6 @@ function applyArchive(page,main,widgets){
       hex.oninput=()=>{if(/^#?[a-f0-9]{6}$/i.test(hex.value)){$('#picker').value='#'+hex.value.replace('#','');$('output').textContent=$('#picker').value}};
       $('#picker').addEventListener('input',()=>hex.value=$('#picker').value);
       main.append('Hex value ',hex,make('p','Choose a color here or use the color inputs in the widget settings.'),link('setupgl','Open widget settings'));
-    }
-  }
-  if(feature('history')){
-    if(page==='news'){
-      const old=make('section');old.append(make('h2','From the original service archive'));
-      for(const [date,title] of [['25 July 2019','The creators announced their Repings server monitoring service.'],['15 July 2019','IPv6 location estimates returned to the original service.'],['15 March 2017','The Standard GL globe received an update.'],['8 December 2016','A text link joined the widget gallery.']]){
-        const when=make('span',date);when.className='note';old.append(when,make('p',title));
-      }
-      main.append(old);
-    }
-    if(page==='info'){
-      $('h1').textContent='About the RevolverMaps Service';
-      main.prepend(block('Web','This site provides visitor globes and live statistics for websites and blogs.'));
-      if(EDITION.contact){const mail=main.querySelector('a[href^="mailto:"]');main.append(make('h2','Email'),mail)}
-      main.append(make('h2','Credits'),make('p','Original design and service by Daniel Seifert, Karma Implementor. This independent project uses its own visitor data.'));
     }
   }
   for(const rule of EDITION.rules){
