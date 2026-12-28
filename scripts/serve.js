@@ -15,6 +15,11 @@ async function handle(req,res){
     let path=new URL(req.url,'http://localhost').pathname;
     if(lan&&path==='/demo-config.js'){res.setHeader('Content-Type','text/javascript');return res.end('window.DEMO='+JSON.stringify(config)+';')}
     if(lan&&path.startsWith('/api/')&&!['/api/visits','/api/account'].includes(path)){res.statusCode=403;return res.end('{}')}
+    if(path==='/api/paystack'){
+      const request=new Request('http://localhost/api/paystack',{method:req.method,headers:req.headers,...(req.method==='POST'?{body:req,duplex:'half'}:{})});
+      const response=await (await import('../api/paystack.js')).default.fetch(request);
+      res.statusCode=response.status;return res.end();
+    }
     if(/^\/api\/(admin|account|visits|ip|rebuild)$/.test(path)){
       let body='';for await(const b of req){body+=b;if(body.length>16000)throw Error('Large request')}
       req.body=body?JSON.parse(body):{};

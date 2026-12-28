@@ -12,6 +12,7 @@
   for(const k of ['land','sea','halo','recent'])if(/^#[0-9a-f]{6}$/i.test(q.get(k)))opt[k]=q.get(k);
   if(['Poppins','Montserrat','Raleway','Arial','Times','Palatino','Georgia','Verdana'].includes(q.get('font')))opt.font=q.get('font');
   if(['lightRound','light','darkRound','dark','outline','pin','two'].includes(q.get('label')))opt.label=q.get('label');
+  if(['card','counter','flags'].includes(opt.kind)&&q.get('transparent')==='1')opt.bg='';
   const populated=id!=='demo'&&['globe','map',null].includes(opt.kind)&&q.get('sample')!=='0';
   const compose=d=>populated?{...d,backdrop:true,realPlaces:d.places.length,places:[...d.places,...RM.demo.places]}:d;
   const host=document.getElementById('widget');
@@ -21,5 +22,17 @@
     document.body.style.background=opt.space?'#020712':opt.bg||'transparent';
   }
   const w=RM.mount(host,opt,compose(RM.empty()));
-  RM.subscribe(id,id!=='demo',d=>w.update(compose(d)),undefined,host);
+  RM.subscribe(id,id!=='demo',d=>{
+    let notice=document.getElementById('paused');
+    if(d.paused){
+      if(!notice){
+        notice=document.createElement('div');notice.id='paused';notice.textContent='Visitor map paused';
+        notice.style.cssText='position:fixed;inset:0;display:grid;place-items:center;color:#fff;background:#091426;font:500 14px system-ui';
+        document.body.append(notice);
+      }
+      host.hidden=true;return;
+    }
+    if(notice&&d.offline)return;
+    notice?.remove();host.hidden=false;w.update(compose(d))
+  },undefined,host);
 })();

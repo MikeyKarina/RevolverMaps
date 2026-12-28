@@ -40,6 +40,7 @@ async function refresh(){
   try{
     const d=await call('dashboard',{offset});
     $('#login').hidden=true;$('#dashboard').hidden=false;
+    briefing(d).catch(e=>msg(e.message));
     $('#summary').textContent='Mike · Updated '+new Date().toLocaleTimeString();
     const sum=a=>a.reduce((a,b)=>a+b,0),last=sum(d.hours.slice(-24));
     $('#numbers').replaceChildren();
@@ -75,6 +76,8 @@ async function refresh(){
     table('#events',['Time','Build','Email','Update'],d.events.map(e=>[new Date(e.time).toLocaleString(),e.status,e.email,e.message]));
     if(selected)await detail(selected);
     if(!$('#members').hidden&&$('#manage').hidden)await loadPeople();
+    if(!$('#activity').hidden)await loadActivity();
+    if(!$('#moderation').hidden)await loadReviews();
   }catch(e){msg(e.message)}
 }
 for(const name of ['login','change']){

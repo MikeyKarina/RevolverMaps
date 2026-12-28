@@ -12,6 +12,9 @@
     setup2d:['Classic 2D Map','Plain Classic','map',320,'A compact map with a visitor counter.'],
     setupbutton:['Button','Button','button',60,'A small globe that opens your public statistics.'],
     setuplink:['Link','Link','link',230,'A text link showing the number of visits.'],
+    setupcard:['Stats Card','Stats Card','card',300,'Show total visits, this hour and the last 24 hours in a compact dashboard.'],
+    setupcounter:['Visit Counter','Visit Counter','counter',280,'Add a single glowing visit count to your blog, sidebar or footer.'],
+    setupflags:['Flag Counter','Flag Counter','flags',300,'Rank the top countries in your recorded locations with flags and visit counts.'],
     setup24:['24h Chart','24 Hours Chart','chart',320,'A bar chart showing visits by hour.']
   };
   const about={home:'Home',news:'News',info:'Info / Contact'};
@@ -26,18 +29,31 @@
   }
   $('#main').innerHTML=nav({home:'About',gallery:'Widgets',styles:'Styles',install:'Install',pricing:'Pricing',faq:'Help'},active);
   $('#tabs').innerHTML=nav(active==='gallery'?gallery:active==='home'?about:Object.hasOwn(legal,page)?legal:{[page]:other[page]},page);
+  if(active==='gallery'){
+    const tabs=$('#tabs');tabs.className='widgetNav';tabs.innerHTML=nav({gallery:'All widgets'},page);
+    for(const [title,keys] of [['Globes',['setupgl','setup','setupminigl','setupmini']],['Maps',['setupplain','setup2d']],['Counters',['setupcard','setupcounter','setupflags','setup24']],['Links',['setupbutton','setuplink']]]){
+      const d=document.createElement('details');
+      d.innerHTML='<summary>'+title+'</summary><div>'+nav(Object.fromEntries(keys.map(k=>[k,gallery[k]])),page)+'</div>';
+      d.classList.toggle('current',keys.includes(page));
+      d.ontoggle=()=>{if(d.open)for(const other of tabs.querySelectorAll('details'))if(other!==d)other.open=false};
+      tabs.append(d);
+    }
+    const close=()=>tabs.querySelectorAll('details').forEach(d=>d.open=false);
+    document.addEventListener('click',e=>{if(!tabs.contains(e.target))close()});
+    tabs.addEventListener('keydown',e=>{if(e.key==='Escape'){tabs.querySelector('details[open] summary')?.focus();close()}});
+    tabs.addEventListener('focusout',e=>{if(e.relatedTarget&&!tabs.contains(e.relatedTarget))close()});
+  }
   if(page==='home'){
     document.body.classList.add('home');
-    const header=document.querySelector('header .wrap'),logo=header.querySelector('.brand');
-    logo.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 44 44" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.65"><g transform="rotate(-29 22 22)"><circle cx="22" cy="22" r="15.3"/><ellipse cx="22" cy="22" rx="7.4" ry="15.3"/><ellipse cx="22" cy="22" rx="21.7" ry="5.2"/><circle cx="40" cy="19" r="3.8" fill="#fff" stroke="#0c203e"/></g></svg>');
+    const header=document.querySelector('header .wrap');
     $('#tabs').hidden=true;
     $('#main').innerHTML=[
-      ['?target=home','Home','M3 10 12 3l9 7v10H15v-6H9v6H3Z'],
-      ['?target=gallery','Widgets','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
-      ['#pricing','Pricing','M3 3h9l9 9-9 9-9-9Z M8 8h.01'],
-      ['?target=news','News','M4 4h13v16H4z M17 9h4v9q0 2-2 2h-2 M8 9h5M8 14h5'],
-      ['?target=faq','Help','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1M12 17h.01'],
-      ['?target=info','Contact','M2 5h20v14H2z M2 6l10 8 10-8']
+      ['?target=home','Home','M3 13 12 3l9 10-3 1v6h-4v-5h-4v5H6v-6z'],
+      ['?target=gallery','Widgets','M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5'],
+      ['#pricing','Pricing','M2 10l10 11 10-11 M2 10l5-7h10l5 7H2m6 0 4-7 4 7-4 10z'],
+      ['?target=news','News','M3 10 18 4v15L3 14zM6 15l2 6h4l-2-5M21 9v5'],
+      ['?target=faq','Help','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 8l-2 6-6 2 2-6z'],
+      ['?target=info','Contact','M2 10 22 2l-8 20-4-8zm8 4L22 2']
     ].map(([url,name,d])=>`<a href="${url}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${name}</a>`).join('');
     const selectTab=()=>{
       for(const tab of $('#main').children){
@@ -55,22 +71,31 @@
     $('h1').textContent=title;$('#summary').innerHTML=summary;
     document.title=build.pages?.[page]?.[1]?build.pages[page][1]+' | RevolverMaps':title+' | '+serviceName;
   };
-  const main=$('main');main.replaceChildren();
+  const main=$('main');
   const setup=Object.hasOwn(widgets,page);
   let member=null;
+  const profile=document.createElement('a');
+  profile.href=(file?build.publicOrigin||'https://revolvermaps-live-mk.vercel.app':'')+'/account.html';
+  profile.className='profileLink accountBadge';
+  profile.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-4 3-6 8-6s8 2 8 6v1"/></svg><span>My account</span>';
+  profile.setAttribute('aria-label','My account · Sign in or create an account');
+  profile.title='Sign in or create an account';
+  document.querySelector('header .wrap').append(profile);
   if(!file){
-    const profile=document.createElement('a');profile.href='/account.html';profile.textContent='My account';
-    if(page==='home'){
-      profile.className='profileLink';
-      profile.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>');
-      document.querySelector('header .wrap').append(profile);
-    }else $('#main').append(profile);
     if(page==='home'||page==='pricing'||setup){
-      try{member=(await account('status')).user}catch{}
+      try{
+        const data=await account('status');member=data.user;billingMode=data.cardCheckout;kenyaMode=data.kenya;hostedKenya=data.hostedMpesa;
+        if(member){
+          profile.classList.add('connected');profile.title='Open dashboard · '+member.name;
+          profile.setAttribute('aria-label',profile.title);profile.querySelector('span').textContent='Dashboard';
+        }else profile.querySelector('span').textContent='Sign in';
+      }catch{}
     }
   }
-  const signed=file||!!member?.active;
-  const signIn=member&&!member.active?'<a href="/account.html">Access expired · See plans</a>':'<a class="button" href="/account.html?next='+page+'">Sign in or create an account</a>';
+  main.replaceChildren();
+  const locked=setup&&member?.plan==='Starter'&&!['setupgl','setup','setupcard','setupcounter','setupflags'].includes(page);
+  const signed=file||!!member?.active&&!locked;
+  const signIn=locked?'<a class="button" href="/pricing.html">See Pro plans</a>':member&&!member.active?'<a href="/account.html">Maps paused · See plans</a>':'<a class="button" href="/account.html?next='+page+'">Sign in or create an account</a>';
   let id=file?Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join(''):member?.ids.at(-1);
   if(member?.ids.includes(q.get('i')))id=q.get('i');
   function setId(next){if(file||member?.ids.includes(next))id=next}
@@ -82,17 +107,18 @@
     ${more?'<div>Or:<br><a class="button" href="?target=setupgl">see more options</a></div>':''}</div>
     <p class="note" id="install" role="status"></p>`;
   function snippet(o){
-    const params=new URLSearchParams({i:id,m:'7',c:o.color.slice(1),kind:o.kind,s:o.width,rs:o.speed,dot:o.dot,
+    const params=new URLSearchParams({i:id,design:page==='home'?'setupgl':page,m:'7',c:o.color.slice(1),kind:o.kind,s:o.width,rs:o.speed,dot:o.dot,
       labels:+o.labels,counter:+o.counter,theme:o.theme});
     if(o.responsive)params.set('s','0');
     if(o.sample===false)params.set('sample','0');
     if(o.space===false)params.set('sky','0');
     for(const k of ['label','font','zoom','tilt','brightness','intensity','halo','blur','land','sea','recent','radius','pulse'])if(o[k]!=null)params.set(k,String(o[k]));
+    if(!o.bg&&['card','counter','flags'].includes(o.kind))params.set('transparent','1');
     if(o.bg)params.set('bg',o.bg.slice(1));
     $('#code').value=`<script type="text/javascript" referrerpolicy="origin" src="${file?'https://revolvermaps-live-mk.vercel.app':location.origin}/widget.js?${params.toString().replaceAll('&','&amp;')}" async="async"></script>`;
     const script=$('#code').value;
     const url=(file?'https://revolvermaps-live-mk.vercel.app':location.origin)+'/widget.html?'+params;
-    const css='display:block;border:0;margin:auto;max-width:100%;width:'+(o.responsive?'100%':o.width+'px')+';'+(o.kind==='link'?'height:30px':'aspect-ratio:'+(['map','chart'].includes(o.kind)?'2':'1')+';height:auto');
+    const css='display:block;border:0;margin:auto;max-width:100%;width:'+(o.responsive?'100%':o.width+'px')+';'+(o.kind==='link'?'height:30px':o.kind==='counter'?'height:100px':['card','flags'].includes(o.kind)?'height:240px':'aspect-ratio:'+(['map','chart'].includes(o.kind)?'2':'1')+';height:auto');
     const frame=`<iframe title="RevolverMaps visitor statistics" referrerpolicy="origin" style="${css}" src="${url.replaceAll('&','&amp;')}"></iframe>`;
     $('#openMap').href=url;
     const format=$('#format');
@@ -114,13 +140,14 @@
       const btn=$('#copy'),code=$('#code');code.focus();code.select();
       let copied;
       try{await navigator.clipboard.writeText(code.value);copied=true}catch{copied=document.execCommand('copy')}
+      if(copied&&member)inviteReview(btn,member);
       btn.textContent=copied?'Copied!':'Select and copy the code';
       setTimeout(()=>btn.textContent='copy to clipboard',2500);
     };
   }
 
   function palette(host,map,change,initial='earth'){
-    const tones=['#58a7ed','#1965ae','#ced8e8','#526fba','#485162','#f074bf','#ffbe62','#51edde','#71d794'];
+    const tones=['#58a7ed','#1965ae','#ced8e8','#526fba','#485162','#f074bf','#ffbe62','#51edde','#71d794','#e54b40'];
     Object.entries(RM.textures).forEach(([key,title],i)=>{
       const button=document.createElement('button');
       button.style.setProperty('--tone',tones[i]);button.textContent=title;
@@ -131,7 +158,7 @@
       };
       host.append(button);
     });
-    if(change)host.insertAdjacentHTML('beforeend','<a href="?target=styles">Compare ↗</a>');
+
   }
   function installation(host,key){
     const [title,,kind,width]=widgets[key];
@@ -144,9 +171,12 @@
       setupplain:'For a worldwide overview without rotation. Choose a wide column so city labels have room.',
       setupbutton:'For a small shortcut to statistics. Set the width, globe texture, rotation, background and dot color.',
       setuplink:'For text-first pages. Choose a width that fits the visit count. The text opens statistics. There are no texture settings.',
+      setupcard:'For a compact traffic overview. The bars cover 24 hourly buckets in UTC, including the current hour. Peak hour shows the busiest bucket’s visit count.',
+      setupcounter:'For a small footer or sidebar. Each widget load, including a refresh, adds one visit. This is not a unique visitor count.',
+      setupflags:'For an international audience. Up to ten countries appear, ranked by visits in the retained locations. Visits without location information still count towards the total.',
       setup24:'For spotting busy hours. Set the bar color, background, width and counter. Bars use UTC, covering this hour and the previous 23.'
     };
-    const config=kind==='globe'?'Choose a texture, speed and dot size. Adjust labels, tilt, light, pulse and colors in the settings. Turn off Starry sky to see your own background.':kind==='map'?'Adjust marker size, pulse, labels, background and counter.':'';
+    const config=kind==='globe'?'Choose a texture, speed and dot size. Adjust labels, tilt, light, pulse and colors in the settings. Turn off Starry sky to see your own background.':kind==='map'?'Adjust marker size, pulse, labels, background and counter.':['counter','card','flags'].includes(kind)?'Set width, background and accent color. Use a dark background for light text. Select the widget to open its statistics.':'';
     const area=document.createElement('section');area.className='manual';
     area.innerHTML=`<h2>${title} installation</h2><p>${audience[key]} ${config}</p>
       <ol><li>Sign in and choose <b>Customize</b> beside a map. Choose the widget you want. Check its ID before copying.</li><li>Adjust the preview. ${['globe','map'].includes(kind)?'Turn off preset cities to see visitor locations alone. ':''}Select a format below the preview, then copy it.</li><li>Paste it into the appropriate block, publish and open the page. Check Statistics from your account. Use just one counting widget per page for one count per load.</li></ol>
@@ -158,7 +188,7 @@
     const link=origin+'/widget.html'+args;
     for(const [name,hint,code] of [
       ['JavaScript','Paste in a Custom HTML block that accepts scripts. It creates and sizes a frame.',`<script async src="${origin}/widget.js${args.replaceAll('&','&amp;')}"><\/script>`],
-      ['Iframe','Use an HTML block that allows frames. The globe runs inside it.',`<iframe title="Visitor ${kind}" width="${width}" height="${kind==='link'?30:['chart','map'].includes(kind)?width/2:width}" style="max-width:100%;border:0" src="${link.replaceAll('&','&amp;')}"></iframe>`],
+      ['Iframe','Use an HTML block that allows frames. The widget runs inside it.',`<iframe title="Visitor ${kind}" width="${width}" height="${kind==='link'?30:kind==='counter'?100:['card','flags'].includes(kind)?240:['chart','map'].includes(kind)?width/2:width}" style="max-width:100%;border:0" src="${link.replaceAll('&','&amp;')}"></iframe>`],
       ['Link','Use a URL block that supports external frames. A normal link opens a separate page.',link]
     ]){
       const el=document.createElement('div');el.innerHTML=`<h3>${name}</h3><p>${hint}</p><textarea readonly aria-label="${name} example"></textarea><button>Copy ${name}</button>`;
@@ -175,7 +205,7 @@
       ['Copy link','Share a widget URL','Set the size, choose Link, then copy the URL into an editor that supports embedded links.','install'],
       ['Iframe','Install a frame','Copy the iframe, paste it into the HTML editor and save. Check the published page.','install'],
       ['HTML block','Add a Custom HTML block','Copy the JavaScript snippet. Add a Custom HTML block, paste, then publish.','install'],
-      ['Textures','Compare globe styles','Switch textures while keeping your cities and labels in place.','styles'],
+      ['Textures','Explore globe styles','Switch textures while keeping your cities and labels in place.','styles'],
       ['Statistics','Read your map','Open Statistics to see recent cities and visits by hour. This example uses preset cities.','stats&i=demo'],
       ['Devices','Fit a responsive layout','Choose Responsive. The globe follows the width of its container on desktop, tablet and phone.','setupgl'],
       ['Markers','Make visits stand out','Increase the dot size and pick a color that contrasts with the ocean.','colorpicker']
@@ -271,7 +301,7 @@
       const [,title,text,route]=lessons[i];
       find('.lesson small').textContent='0'+(i+1)+'   /   08';
       find('.lesson h3').textContent=title;find('.lesson p').textContent=text;
-      find('.lesson a').textContent=['Open settings','Read the guide','Read the guide','Read the guide','Compare textures','Explore example','Open settings','Try color picker'][i]+' →';
+      find('.lesson a').textContent=['Open settings','Read the guide','Read the guide','Read the guide','Explore textures','Explore example','Open settings','Try color picker'][i]+' →';
       find('.lesson a').href='?target='+route;
       sync();
     }
@@ -284,7 +314,35 @@
   }
   function preset(k){
     const [,name,kind,width]=widgets[k],classic=name.includes('Classic');
+    if(['card','counter','flags'].includes(kind))return {kind,width,color:'#56f0ac',bg:'#101830',speed:0,dot:3,theme:'earth',labels:false,counter:true};
     return {kind,width,responsive:feature('size')&&k==='setupgl',color:'#fa181b',speed:3,dot:3,labels:true,counter:kind!=='globe',theme:'earth',bg:classic?'#002442':''};
+  }
+
+
+  function showcase(all=false){
+    const keys=['setupgl','setupcard','setupcounter','setupflags'];
+    if(all)keys.push(...Object.keys(widgets).filter(k=>!keys.includes(k)));
+    const tags={globe:'10 globe styles',counter:'Compact display',flags:'Top 10 countries',card:'24-hour overview',map:'World view',button:'Miniature',link:'Text only',chart:'Hourly activity'};
+    return `<section class="widgetShelf"><h2>${all?'12 ways':'Four ways'} to show <span>your visitors.</span></h2>
+      <p>Choose a widget for your website. Every design works with the same map ID.</p>
+      <div class="widgetGrid">${keys.map(k=>{
+        const [name,,kind,width,desc]=widgets[k];
+        return `<article><div class="displayCase is-${kind}"><div data-preset="${k}" style="width:${Math.min(width,kind==='globe'?244:360)}px"></div><small>Preview</small></div>
+        <b>${tags[kind]}</b><h3>${k==='setupgl'?'3D Visitor Globe':name}</h3><p>${desc}</p>
+        <a class="button" href="?target=${k}">Set up ${name.toLowerCase()} <span aria-hidden="true">→</span></a></article>`;
+      }).join('')}</div>${all?'':'<a href="?target=gallery">Explore all 12 widget designs →</a>'}</section>`;
+  }
+  function startPreviews(){
+    const mount=el=>{
+      const k=el.dataset.preset;
+      const opt=preset(k);
+      const href=!file&&build.pages?.[k]?'/'+build.pages[k][0]+'.html':'?target='+k;
+      RM.mount(el,{...opt,static:true,space:opt.kind==='globe'&&!opt.bg,stats:href},RM.demo);
+    };
+    const lazy='IntersectionObserver' in window&&new IntersectionObserver(entries=>{
+      for(const e of entries)if(e.isIntersecting){lazy.unobserve(e.target);mount(e.target)}
+    },{rootMargin:'220px'});
+    for(const el of main.querySelectorAll('[data-preset]'))lazy?lazy.observe(el):mount(el);
   }
   const path=i=>'?target=stats&i='+i;
 
@@ -294,48 +352,71 @@
     main.innerHTML=`<section class="skyline">
       <div class="intro"><span class="eyebrow">3D visitor maps</span>
       <h1>See where your<br><span>visitors are.</span></h1>
-      <p>Put a rotating globe on your website. Each widget load adds a visit, with a flag and city when a location is available.</p>
+      <p>Add a 3D visitor map to your website. Watch visits appear as flags, city names and pulsing dots on a rotating globe.</p>
       <div class="actions"><a class="button" href="${signed?'?target=setupgl':member?'/account.html':'/account.html?register'}">${signed?'Customize your globe':member?'My account':'Start free trial'} ↗</a><a href="#tour">See how it works ↓</a></div>
-      <small>${signed?'Use your own map ID to start counting.':'7 days free · No credit card required'}</small></div>
-      <figure><div id="sample"></div><figcaption><span id="mode">City preview</span><label class="dotControl">Dot size <input id="homeDots" type="range" min="1" max="10" value="3" aria-label="Globe dot size"><output for="homeDots" id="homeSize">3 px</output></label></figcaption></figure>
+      <small>${signed?'Use your own map ID to start counting.':'7 days free · No credit card required'}</small><a class="saveLink" href="#pricing"><b>Save 20%</b> See three-year plans →</a></div>
+      <figure id="globePreview"><button type="button" id="expandGlobe" aria-label="Expand globe" title="Expand globe" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div id="sample"></div><figcaption><span id="mode">City preview</span><label class="dotControl">Dot size <input id="homeDots" type="range" min="1" max="10" value="3" aria-label="Globe dot size"><output for="homeDots" id="homeSize">3 px</output></label></figcaption></figure>
       <div class="swatches" aria-label="Globe styles"></div>
     </section>
-    <div class="sectionTitle"><h2>Choose your widget</h2><a href="?target=gallery">All nine widgets →</a></div>
-    <div class="catalog">${['setupgl','setupplain','setup24'].map((k,i)=>`<a href="?target=${k}"><svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><path d="${['M33 18a15 15 0 1 1-30 0 15 15 0 1 1 30 0M3 18h30M18 3c-10 5-10 25 0 30 10-5 10-25 0-30Z','M3 8l10-4 10 4 10-4v24l-10 4-10-4-10 4ZM13 4v24M23 8v24','M4 31V20h6v11ZM15 31V5h6v26ZM26 31V12h6v19Z'][i]}"/></svg>${['Interactive globe','Flat visitor map','Hourly activity'][i]}<small>${widgets[k][4]}</small></a>`).join('')}</div>
+    ${showcase()}
     <div id="tour"></div>
-    ${signed?`<details><summary>Install this globe on your site</summary><p id="instructions">Preset cities add context. Only real widget loads count. Switch off city markers in settings for a live-only map.</p>${embed(true)}</details>`:''}
+    ${signed?`<details class="installGlobe"><summary>Install this globe on your site</summary><p id="instructions">Preset cities add context. Only real widget loads count. Switch off city markers in settings for a live-only map.</p>${embed(true)}</details>`:''}
     <section id="pricing"></section>
-    <section id="reviews"></section>
+    <section id="reviews" hidden></section>
     <section class="answers"><h2>Common questions</h2>
+    <details><summary>What is RevolverMaps?</summary><p>RevolverMaps shows website visits on a rotating 3D globe or a flat world map. This independent edition by Michael Karina also includes a flag counter and visitor stats cards. <a href="?target=gallery">Explore the widgets</a>.</p></details>
     <details><summary>Does this preview show my location?</summary><p>No. The homepage globe uses preset cities. On your site, clear “Show 1,000 city markers” to show only locations from widget loads.</p></details>
     <details><summary>Can I use this with my site builder?</summary><p>Use a Custom HTML block that accepts scripts or iframes. A plain link opens the map separately. <a href="?target=install">See installation examples</a>.</p></details>
+    <details><summary>Does a visit mean a new person?</summary><p>Each widget load counts, including reloads. To count once per page load, place one counting widget on the page. <a href="?target=setupcounter">Try the website hit counter</a>.</p></details>
     <details><summary>Will my statistics be saved?</summary><p>${build.tracking?'Inactive maps expire after 365 days.':'Visit totals are temporary and may reset on server restarts or after 12 idle hours.'} The chart covers up to 24 hours. <a href="?target=faq">More answers →</a></p></details></section>`;
+    startPreviews();
     renderPlans($('#pricing'),member);
     reviews($('#reviews'),member,file);
+    if(!file&&!member?.owner){
+      const write=document.createElement('section');write.className='homeWrite';$('#reviews').after(write);
+      if(member){
+        reviewForm(write);
+        account('reviewStatus').then(r=>{if(r.submitted)write.textContent=r.status==='approved'?'Your review is published. Thank you!':'Your review was received. Thank you!'}).catch(()=>{});
+      }else write.innerHTML='<a class="writeLink" href="/account.html?next=reviews"><span>★★★★★</span> Write a review →</a>';
+    }
     const cities=RM.demo.places.filter((_,i)=>i%4===0);
-    const map=RM.mount($('#sample'),{stats:path('demo'),counter:false,space:true,seamless:true},{...RM.demo,places:cities,total:cities.length});
+    const initialGlobe='earth';
+    const map=RM.mount($('#sample'),{theme:initialGlobe,stats:path('demo'),counter:false,space:true,seamless:true},{...RM.demo,places:cities,total:cities.length});
     $('#sample a').title='Explore example statistics';
     $('#sample a').setAttribute('aria-label','Explore example statistics');
+
+    const expand=$('#expandGlobe'),figure=expand.parentNode;
+    const focusGlobe=on=>{
+      figure.classList.toggle('expanded',on);
+      expand.setAttribute('aria-pressed',String(on));
+      expand.setAttribute('aria-label',expand.title=on?'Close expanded globe':'Expand globe');
+      expand.querySelector('path').setAttribute('d',on?'M5 5l14 14M19 5 5 19':'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');
+      for(const e of document.querySelectorAll('header,footer,.end,main > :not(.skyline),.intro,.skyline .swatches'))e.inert=on;
+      document.body.classList.toggle('focusedGlobe',on);
+      expand.focus({preventScroll:true});
+      window.dispatchEvent(new Event('resize'));
+    };
+    expand.onclick=()=>focusGlobe(!figure.classList.contains('expanded'));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&figure.classList.contains('expanded'))focusGlobe(false)});
     const homePreset=preset('setupgl'),dots=$('#homeDots');
     dots.oninput=()=>{
       homePreset.dot=Number(dots.value);
       map.setDotSize(homePreset.dot);$('#homeSize').textContent=dots.value+' px';
       if(signed)snippet(homePreset);
     };
-    palette($('.swatches'),map,t=>{homePreset.theme=t;if(signed)snippet(homePreset)});
+    homePreset.theme=initialGlobe;palette($('.swatches'),map,t=>{homePreset.theme=t;if(signed)snippet(homePreset)},initialGlobe);
     if(signed){snippet(homePreset);copyReady()}
     tour($('#tour'));
   }else if(page==='styles'){
-    headline('Globe styles','Compare the same cities in two textures. Every style is available during the trial and on all three plans.');
-    main.innerHTML='<div class="compare"></div><p>Choose a texture under Appearance. Custom land and ocean colors override the selected texture. <a href="?target=setupgl">Customize your globe →</a></p>';
-    for(const theme of ['earth','aqua']){
-      const box=document.createElement('section');box.innerHTML='<div></div><div class="swatches"></div>';
-      $('.compare').append(box);
-      palette(box.lastChild,RM.mount(box.firstChild,{theme,counter:false,space:true,static:true}),null,theme);
-    }
+
+    headline('Globe styles','Try all ten textures on the rotating globe. Every style is included in the trial and all three plans.');
+    main.innerHTML='<section class="textureLab"><div></div><div class="swatches"></div></section><p>Choose a texture under Appearance. Custom land and ocean colors override the selected texture. <a href="?target=setupgl">Customize your globe →</a></p>';
+    const box=$('.textureLab');
+    palette(box.lastChild,RM.mount(box.firstChild,{counter:false,space:true}),null,'earth');
     tour(main,4);
   }else if(page==='install'){
     headline('How to add a visitor map','Choose an installation method your site editor accepts.');
+    main.innerHTML='<section class="manual"><h2>Adding a visitor map to a blog</h2><p>In WordPress, add a Custom HTML block to the page or sidebar, then paste your iframe. If your editor strips the embed when you save, use a regular link. Open the published page in a new tab to check it.</p><h3>Replacing an old RevolverMaps embed</h3><p>Remove the old code first. Create a map in this independent edition and install the new snippet. Old map IDs and visit totals do not transfer.</p><p><a href="?target=setupflags">Install a flag counter</a> · <a href="?target=setupcounter">Add a hit counter</a> · <a href="?target=setupcard">Show hourly statistics</a></p></section>';
     installation(main,'setupgl');
     tour(main,2);
   }else if(page==='pricing'){
@@ -343,25 +424,22 @@
     main.innerHTML='<section id="pricing"></section>';
     renderPlans($('#pricing'),member);tour(main,1);
   }else if(page==='gallery'){
-    headline('Visitor map widgets','Compare nine designs with preset data. Choose one to see the settings and installation guide.');
-    for(const [k,[,name,kind,,desc]] of Object.entries(widgets)){
-      const row=document.createElement('section');row.className='row';
-      row.innerHTML=`<div style="width:${kind==='button'?60:200}px"></div><div><h2>RevolverMaps ${name}</h2><p>${desc}</p><a href="?target=${k}">Get RevolverMaps ${name}</a></div>`;
-      main.append(row);RM.mount(row.firstChild,{...preset(k),static:true,stats:'?target='+k});
-    }
+    headline('Website visitor widgets','Preview a map, flag counter or stats card with preset data. Select a design for settings and installation instructions.');
+    main.innerHTML=showcase(true);
+    startPreviews();
     tour(main,7);
   }else if(setup&&!signed){
     headline(widgets[page][0],widgets[page][4]);
-    main.innerHTML='<div class="row"><div style="width:200px"></div><div><h2>Preview with preset data</h2><p>Sign in to customize a map and generate a personal widget link.</p>'+signIn+'</div></div>';
+    main.innerHTML='<div class="row"><div style="width:200px"></div><div><h2>Preview with preset data</h2><p>'+(locked?'This design is available on Pro and Agency. Starter includes Globe, Classic Globe, Stats Card and both counters.':'Sign in to customize a map and generate a personal widget link.')+'</p>'+signIn+'</div></div>';
     RM.mount($('.row').firstChild,{...preset(page),stats:path('demo')});
     installation(main,page);tour(main,widgets[page][2]==='globe'?0:3);
   }else if(Object.hasOwn(widgets,page)){
-    const opt=preset(page),globe=opt.kind==='globe'||opt.kind==='button',map=opt.kind==='map';
+    const opt=preset(page),globe=opt.kind==='globe'||opt.kind==='button',map=opt.kind==='map',metric=['card','flags','counter'].includes(opt.kind);
     headline('RevolverMaps '+widgets[page][1],widgets[page][4]);
     main.innerHTML=`<h2 style="color:#b42600">Setup</h2><div class="setup"><form>
     <h3>1. Widget Settings</h3>
     ${feature('size')&&opt.kind==='globe'?`<label>Size <select name="sizeMode"><option value="auto" ${opt.responsive?'selected':''}>Responsive</option><option value="320">Large · 320px</option><option value="270">Medium · 270px</option><option value="220">Small · 220px</option><option value="custom" ${!opt.responsive?'selected':''}>Custom</option></select></label>`:''}
-    <label>Width in pixels <input name="width" type="number" min="40" max="900" value="${opt.width}"></label>
+    <label>Width in pixels <input name="width" type="number" min="${metric?180:40}" max="900" value="${opt.width}"></label>
     <label>Widget ID <input name="key" readonly maxlength="24" pattern="[a-f0-9]{24}" value="${id}"></label>
     <button type="button" id="create">new map</button>
     <p class="note">Keep the same ID to share counts or update a widget. Save your code before starting a new map.</p>
@@ -372,8 +450,8 @@
     ${opt.kind==='globe'?'<label>Starry sky <input type="checkbox" name="sky" checked></label>':''}
     <label>Background <input type="color" name="bg" value="${opt.bg||'#ffffff'}"></label>
     <label>Transparent <input type="checkbox" name="transparent" ${!opt.bg?'checked':''}></label>
-    ${opt.kind!=='button'?'<label>Visitor counter <input type="checkbox" name="counter" '+(opt.counter?'checked':'')+'></label>':''}
-    <h3>3. ${globe||map?'Dot Properties':'Chart Properties'}</h3>
+    ${!metric&&opt.kind!=='button'?'<label>Visitor counter <input type="checkbox" name="counter" '+(opt.counter?'checked':'')+'></label>':''}
+    <h3>3. ${globe||map?'Dot Properties':metric?'Accent color':'Chart Properties'}</h3>
     <label>Color <input type="color" name="color" value="${opt.color}"></label>
     ${(map||opt.kind==='globe')?`<label>Dot size <input id="mapDots" name="dot" type="range" min="1" max="10" value="3"><output id="mapSize" for="mapDots">3 px</output></label>
     <label>Recent location labels <input name="labels" type="checkbox" ${opt.labels?'checked':''}></label>`:''}`:''}
@@ -457,7 +535,10 @@
   }else if(page==='faq'){
     headline('Frequently Asked Questions / Help');
     main.innerHTML=[
-      ['Do I pay when I register?','No. Your trial lasts seven days. A plan request sends your preference to the administrator without taking payment or renewing automatically.'],
+      ['Can I show a visitor map on Facebook, Instagram or YouTube?','Install your visitor map on a website you control. Share the page in a Facebook post, Instagram bio or YouTube description where links are supported. Only visits that load your widget on the linked page appear on your map.'],
+      ['How does the referral link work?','In My account, choose Copy referral link. A new customer must register through your link. Only their first verified payment can qualify for commission. Your dashboard shows the current terms and totals.'],
+      ['When do I renew?','Check the renewal date in My account. A red notice appears when payment is due. Your widgets pause 72 hours later if the plan remains unpaid. Sign in and renew to resume tracking.'],
+      ['Do I pay when I register?','No. Your trial lasts seven days. Select a term and choose Proceed to card to review your total. For M-PESA, wait for an approved KSh total in My account. Paystack payments activate automatically after verification. Direct phone transfers require a statement check. Card checkout is available only when enabled.'],
       ['How do I get a live-only globe?','Turn off Show 1,000 city markers and replace the snippet. Preset cities never add to your visit count.'],
       ['Where should I paste the code?','Open Get a Widget, choose a design and copy the script into your page body. In Blogger, use an HTML/JavaScript gadget. In WordPress, use a Custom HTML block on a site that permits scripts.'],
       ['How do I rotate or zoom the globe?','Drag horizontally or vertically. Double-click to zoom in or out. Use the pause button to stop rotation or resume it.'],
@@ -470,7 +551,7 @@
     tour(main,3);
   }else if(page==='news'){
     headline('News','Last rebuild<br>'+stamp);
-    main.innerHTML='<h2>Service status</h2><div id="history"></div><h2>Widget updates</h2><p>The gallery includes nine widget options. Each map has its own statistics page and can share a counter with other widgets.</p>';
+    main.innerHTML='<h2>Service status</h2><div id="history"></div><h2>Widget updates</h2><p>The gallery includes 12 widget designs. Each map has its own statistics page and can share a counter with other widgets.</p>';
     for(const line of build.notes){const p=document.createElement('p');p.textContent=line;$('#history').append(p)}
     if(build.tracking){const chart=document.createElement('div');$('#history').append(chart);const graph=RM.mount(chart,{kind:'chart',stats:path('home')},{...RM.empty(),hours:build.hours,total:build.total});RM.subscribe('home',false,graph.update)}
   }else if(page==='colorpicker'){
@@ -490,12 +571,12 @@
       info:`<h2>What is a 3D visitor map?</h2><p>A rotating globe places visits in their approximate cities. Use it to show readers where your audience comes from, or switch to a flat map to see every region at once. <a href="?target=gallery">Explore widgets</a>.</p>`+operator,
       imprint:operator,
       terms:`<h2>Publishing a map</h2><p>Install widgets only on sites you manage. Explain location statistics to your visitors and obtain any necessary consent before loading the widget. Map IDs and aggregate statistics are public. Don’t use the service to identify people or submit automated visits.</p>
-      <h2>Access and billing</h2><p>The seven-day trial starts at registration. After expiry you can still sign in, but you cannot create or configure maps without active access. A plan request is an expression of interest. There is no payment, automatic renewal or charge to cancel. Access and temporary statistics may be interrupted. Keep a copy of your embed code.</p>
+      <h2>Access and billing</h2><p>The seven-day trial starts at registration. Your dashboard shows a renewal warning when your term ends. After three more days without payment, maps and visit tracking pause. You can sign in and renew to resume service. Where enabled, card and M-PESA purchases are one-time payments for the displayed term. Your chosen plan starts on verification. Its term extends from the later of today or your current expiry date. There is no automatic renewal. Contact us with your reference for billing help. Access and temporary statistics may be interrupted. Keep a copy of your embed code.</p>
       <h2>Reviews</h2><p>Post only your own experience. By submitting you allow publication after moderation. Leave out personal information and promotional links. You choose whether to display your username.</p>`,
-      privacy:`<h2>What a visit records</h2><p>Vercel handles network requests and provides approximate location information. Maps display up to 1,000 recent locations, including rounded coordinates, city, region and country. People with the map ID can see these statistics. Operators can see counts by embedding hostname. The counter does not save IP addresses or full referral URLs. A random load ID prevents duplicate retries for three minutes.</p>
+      privacy:`<h2>Profile and support</h2><p>Signup stores your personal or company name and email. Website details are optional. Only when you opt in do we save your signup IP for support. This is separate from visitor statistics. The administrator can download your account, network details and private support conversations. Use dashboard feedback to request access, correction or deletion. These records are kept until removed. If enabled, Cloudflare Turnstile checks sign-in and registration requests.</p><h2>What a visit records</h2><p>Vercel handles network requests and provides approximate location information. Maps display up to 1,000 recent locations, including rounded coordinates, city, region and country. People with the map ID can see these statistics. Operators can see counts by embedding hostname. The counter does not save IP addresses or full referral URLs. A random load ID prevents duplicate retries for three minutes.</p>
       <p>The homepage globe uses preset locations. Embedded widgets count loads separately and do not set tracking cookies. The IP tool displays your network address only when you ask.</p>
-      <h2>Accounts and reviews</h2><p>We use usernames, email addresses, salted password hashes, map IDs and optional plan requests to manage access. Sign-in lasts up to eight hours. A recovery cookie can stay in the browser for seven days. Reviews store the author, rating, text, timestamps and moderation status. Only approved text, rating, date and an optional username appear publicly.</p>
-      <h2>Storage and your choices</h2><p>${build.tracking?'Persistent counters expire after 365 days of inactivity.':'Accounts and reviews use private storage on the hosted preview. Visit totals stay in server memory and may reset on restarts, on different servers or after 12 idle hours.'} There is no automatic deletion period for stored accounts and reviews. Hosting providers may process data outside Kenya.</p><p>Contact Michael Karina to ask about access, correction, removal or objections to processing. You can also contact the <a href="https://www.odpc.go.ke/">Office of the Data Protection Commissioner</a> in Kenya.</p>`
+      <h2>Payments</h2><p>For direct M-PESA payments, we store the request, KSh amount and transaction code for manual verification. Once approved, we keep a fingerprint of the code for duplicate checks. Never send a PIN or a full confirmation message.</p><p>When you start hosted card or M-PESA checkout, we send Paystack your account email, order reference and USD or KSh total. Paystack handles payment details. Confirm M-PESA on your own phone. When alerts are configured, Resend delivers the username, amount, plan and status to the owner. We store order and verification details to manage access and resolve billing questions. <a href="https://paystack.com/privacy">Paystack privacy policy ↗</a></p><h2>Accounts and reviews</h2><p>We use usernames, email addresses, salted password hashes, map IDs, optional map names and client groups, map creation times and optional plan requests to manage access. Administrators can see account creation, new maps, plan requests, payment status and review activity. Sign-in lasts up to eight hours. A recovery cookie can stay in the browser for seven days. Reviews store the author, rating, text, timestamps and moderation status. Only approved text, rating, date and an optional username appear publicly.</p>
+      <h2>Invitations</h2><p>Signing up through a referral link connects your account to the inviter’s code. We show the inviter totals for signups, first purchases and applicable commissions. Your name, email and payment details stay private.</p><h2>Storage and your choices</h2><p>${build.tracking?'Persistent counters expire after 365 days of inactivity.':'Accounts and reviews use private storage on the hosted preview. Visit totals stay in server memory and may reset on restarts, on different servers or after 12 idle hours.'} There is no automatic deletion period for stored accounts and reviews. Hosting providers may process data outside Kenya.</p><p>Contact Michael Karina to ask about access, correction, removal or objections to processing. You can also contact the <a href="https://www.odpc.go.ke/">Office of the Data Protection Commissioner</a> in Kenya.</p>`
     })[page];
     if(build.contact){const a=document.createElement('a');a.href='mailto:'+build.contact;a.textContent=build.contact;main.append('Contact Michael Karina · ',a)}
     else main.insertAdjacentHTML('beforeend','<p>Public contact details are pending confirmation.</p>');
@@ -513,4 +594,5 @@
     if(!['home','stats','ip'].includes(page))main.insertAdjacentHTML('afterbegin','<div class="trail"><a href="/">Home</a> / '+(setup?'<a href="/widgets.html">Widgets</a> / ':'')+build.pages[page][1]+'</div>');
     if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView?.();
   }
+  if(!file)publicTools(page,main,member);
 })();

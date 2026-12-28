@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="fonts.css">
+<meta name="robots" content="noindex,nofollow"><script src="theme.js"></script><link rel="stylesheet" href="fonts.css">
 <title>Administration | RevolverMaps</title>
 <link rel="stylesheet" href="admin-style.css"><link rel="icon" href="icon.svg">
 <style>
@@ -24,15 +24,45 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 <label>New password<input name="newPassword" type="password" minlength="12" autocomplete="new-password"></label></div>
 <button>Sign in</button></form>
 <section id="dashboard" hidden>
-<div class="adminNav">
-<div class="actions"><button data-panel="overview" aria-pressed="true">Overview</button><button data-panel="inventory">Maps</button><button data-panel="members">People</button><button data-panel="moderation">Reviews</button><button id="settingsButton" data-panel="development">Development</button><button data-panel="system">Activity & security</button></div>
+<div class="adminNav" role="group" aria-label="Dashboard sections">
+<div class="actions"><button data-panel="overview" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-panel="inventory"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16"/></svg>Maps</button><button data-panel="members"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M15 21v-2a6 5 0 0 0-12 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7m1 4q4 1 3 6"/></svg>Customers</button><button data-panel="activity"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Activity</button><button data-panel="moderation"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>Reviews</button><button id="settingsButton" data-panel="development"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></svg>Development</button><button data-panel="system"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-5"/></svg>System & security</button><button data-panel="conversations">✉ Inbox <b id="messageCount"></b></button><button data-panel="publishing">✎ Site editor</button></div>
 <div class="actions"><button id="reload" class="quiet">Refresh</button><button id="logout" class="quiet">Sign out</button></div></div>
-<section hidden class="panel" id="moderation"><h2>Customer reviews</h2><p>Verify the author and check for personal details before publishing. Only approved reviews appear publicly. Changes may take 30 seconds.</p><div role="status" id="modStatus"></div><div id="reviewList"></div></section>
-<section hidden id="members" class="panel">
-<div class="sectionTitle"><h2>People</h2><button id="addUser">+ Add person</button></div>
+<section hidden class="panel" id="activity">
+<h2>Account activity</h2><p id="activityNote">Recent events from saved accounts and reviews. Times are local to your device.</p>
+<div id="activityStats" class="metrics"></div>
+<div class="eventFilters">
+<label>Username<input type="search" placeholder="Search accounts" id="activityUser"></label>
+<label>Event<select id="activityType"><option value="">All events</option><option>Account</option><option>Map</option><option>Plan</option><option>Checkout</option><option>Payment</option><option>Review</option></select></label>
+<label>When<select id="activityDays"><option value="0">Most recent</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+</div>
+<div id="activityStatus" role="status"></div>
+<div class="scroller"><table id="activityTable"></table></div>
+</section>
+<section hidden class="panel" id="moderation"><h2>Customer reviews</h2><p>Verify the author and check for personal details before publishing. Only approved reviews appear publicly. Changes may take 30 seconds.</p><div id="reviewFilters" role="group" aria-label="Filter by review status"></div><div role="status" id="modStatus"></div><div id="reviewList"></div></section>
+<section hidden id="members" class="panel"><button class="quiet" id="exportProfiles">Download customer records</button>
+<div class="sectionTitle"><h2>Customers</h2><button id="addUser">+ Add person</button></div>
 <div class="peopleGrid"><div><div id="memberMix" class="chartRow"></div></div>
-<div><h3>Manage access</h3><p>Change a plan or extend access from its expiry date. Expired accounts restart today. Plan changes do not charge customers.</p>
-<div class="actions"><input type="search" id="findMember" placeholder="Search names and emails" aria-label="Search names and emails"><select id="filterMember" aria-label="Account status"><option>All</option><option>Requested</option><option>Active</option><option>Expired</option><option>Removed</option></select></div></div></div>
+<div><h3>Manage access</h3><p>Change a plan or extend access from its expiry date. Overdue accounts restart today. Plan changes do not charge customers.</p>
+<div class="actions"><input type="search" id="findMember" placeholder="Search names and emails" aria-label="Search names and emails"><select id="filterMember" aria-label="Account status"><option>All</option><option>Requested</option><option>Active</option><option>Renewal due</option><option>Paused</option><option>Removed</option></select></div></div></div>
+<dialog id="customer" aria-labelledby="customerName">
+<div class="sectionTitle"><h2 id="customerName">Customer</h2><button id="closeCustomer" class="quiet">Close</button></div>
+<div id="customerTabs" role="group" aria-label="Customer details">
+<button>Profile</button><button>Maps</button><button>Billing</button><button>Review</button>
+</div>
+<div id="customerBody"></div>
+<div class="actions"><button id="editCustomer">Edit plan</button><button id="customerEvents" class="quiet">View activity</button></div>
+</dialog>
+<section id="offer" hidden>
+<h3 id="offerTitle">Price this request</h3><p id="offerInfo"></p>
+<div id="estimate"><div class="fields">
+<label>Total for the term<input id="offerTotal" type="number" min="0" step="0.01"></label>
+<label>Total costs including fixed fees<input id="offerCost" type="number" min="0" step="0.01"></label>
+<label>Processing fee (%)<input id="offerFee" type="number" min="0" max="100" step="0.01"></label>
+</div><p id="profit" role="status"></p>
+<button id="offerSave" type="button">Approve quote</button></div>
+<div id="confirmTransfer"><p id="transferInfo"></p>
+<label><input type="checkbox" id="matched"> I verified the code, sender and full amount in my own M-PESA record.</label>
+<button type="button" id="enroll">Verify and enroll</button> <button type="button" class="quiet" id="decline">Reject code</button></div></section>
 <form id="manage" hidden><div class="sectionTitle"><h3 id="editTitle"></h3><button type="button" class="quiet" id="cancelEdit">Cancel</button></div>
 <div class="fields"><label>Username<input required name="name" pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32" autocomplete="off"></label>
 <label>Email address<input name="email" type="email" maxlength="254" required></label>
@@ -75,7 +105,15 @@ main{margin-bottom:32px}form{max-width:420px}label,input{display:block;width:100
 <p><button id="undo">Restore previous website</button></p><p id="decision" role="status"></p>
 <details><summary>Decision history</summary><div class="scroller"><table id="decisions"></table></div></details>
 </section>
-<section class="panel" id="overview">
+<section class="panel" hidden id="conversations"><h2>Customer inbox</h2>
+<div class="mailbox"><div id="peopleList"></div><div><h3 id="recipient">Select a conversation</h3><div id="messages" class="thread" aria-live="polite"></div>
+<form id="respond" hidden><label>Reply<textarea name="text" required maxlength="1200" rows="4" placeholder="Write a private reply…"></textarea></label><button>Send reply</button></form>
+<p role="status" id="sent"></p><button id="exportChats" class="quiet">Download conversations</button></div></div></section>
+<section class="panel" hidden id="publishing"><h2>Site editor</h2><p>Publish a site-wide message, post news, or revise a page heading and introduction. Plain text only. Public pages refresh on the next load after a short cache delay.</p>
+<form id="publisher"><label>Format<select name="kind"><option value="release">Product update</option><option value="sale">Promotion</option><option value="friday">Black Friday</option><option value="notice">Service notice</option><option value="news">News article</option><option value="page">Page text</option></select></label>
+<label hidden id="pageTarget">Page<select name="page"></select></label><label>Heading<input name="title" required maxlength="90"></label><label>Message<textarea name="text" rows="5" required maxlength="1800"></textarea></label>
+<div class="promo" id="postPreview"></div><div class="actions"><button>Publish</button><button type="button" class="quiet" id="revertPage" hidden>Restore original text</button></div></form><p id="postStatus" role="status"></p><div id="posted"></div></section>
+<section class="panel" id="overview"><div id="brief"><h2 id="greet">Welcome, Michael</h2><p id="report" aria-live="polite"></p><div class="actions"><a class="button" href="/account.html">My widgets ↗</a><a class="button" href="/">Open website ↗</a></div></div><div class="barPanel"><h3>Widget loads · last 24 hours</h3><div id="hourBars"></div><div class="inboxTop"><small>23 hours ago</small><small>Now</small></div></div>
 <div class="metrics" id="numbers"></div>
 <div class="analytics"><section><div class="sectionTitle"><h2>Visitor activity</h2><select id="period" aria-label="Chart period"><option value="24">24 hours</option><option value="168">7 days</option></select></div>
 <div id="traffic"></div><p class="hint" id="trend"></p></section>

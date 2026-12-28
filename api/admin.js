@@ -1,3 +1,17 @@
+import {posts,publish,threads,chat} from '../lib/community.js';
+export async function ownerSession(req){
+  const token=req.headers.cookie?.match(/(?:^|; *)rmSession=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if(!token)return false;
+  if(configured){
+    const saved=await db('GET',passwordKey);
+    return !!saved&&same(await db('GET',sessionKey(token)),hash(saved).toString('hex'));
+  }
+  if(!process.env.ADMIN_SETUP_KEY||!previewPass)return false;
+  if(!persistent)return same(token,active)&&Date.now()<until;
+  const state=(await readPrivate('admin')).value;
+  return same(state.session,hash(token).toString('hex'))&&Date.now()<state.until;
+}
+const attempts=new Map();
 import {list,moderate} from '../lib/reviews.js';
 import {manageMembers} from './account.js';
 import {overview} from '../lib/temporary.js';
@@ -52,14 +66,23 @@ export default async function admin(req,res){
       }
       if(action==='state')return reply(res,200,{setup:true,preview:true,blob:persistent,signedIn:authorized});
       if(action==='login'){
+        const ip=String(req.headers['x-real-ip']||'local'),now=Date.now();
+        for(const [k,v] of attempts)if(v.end<now)attempts.delete(k);
+        const bucket=attempts.get(ip)||{n:0,end:now+600000};attempts.set(ip,bucket);
+        if(++bucket.n>8)return fail('Please wait ten minutes and try again.',429);
         if(body.username!=='Mike'||!same(body.setupKey,process.env.ADMIN_SETUP_KEY)||!await verify(body.password,previewPass))return fail('Check your username, password and private setup key.');
         return await issue(expectedPass);
       }
       if(!authorized)return fail('Sign in again.',401);
+      if(action==='threads')return reply(res,200,{threads:await threads()});
+      if(action==='respond')return await chat(body,body.name,true)?reply(res,200,{ok:true}):fail('Check the message and reload the conversation.',400);
+      if(action==='publish'&&!await publish(body))return fail('Use a headline and plain text within the limits.',400);
+      if(action==='posts'||action==='publish')return reply(res,200,await posts());
+      if(action==='activity')return reply(res,200,await manageMembers({action:'activity'}));
       if(action==='moderate'&&!await moderate(body))return fail('Refresh reviews and try again.',409);
       if(action==='listReviews'||action==='moderate')return reply(res,200,{reviews:await list(false)});
       if(action==='logout'){if(persistent)await changePrivate('admin',s=>{s.session='';return true});active='';setCookie('');return reply(res,200,{ok:true})}
-      if(action==='members'||action==='manage'){
+      if(action==='members'||action==='customer'||action==='manage'){
         try{return reply(res,200,await manageMembers(body))}
         catch(e){return fail(/^(Choose|Enter a valid|The member|Username unavailable|Invalid member|Refresh and)/.test(e.message)?e.message:'Member update unavailable. Reload the list.',400)}
       }
@@ -99,6 +122,11 @@ export default async function admin(req,res){
       setCookie(token);return reply(res,200,{ok:true});
     }
     if(!saved||!cookie||!same(await db('GET',sessionKey(cookie)),hash(saved).toString('hex')))return fail('Sign in again.',401);
+      if(action==='threads')return reply(res,200,{threads:await threads()});
+      if(action==='respond')return await chat(body,body.name,true)?reply(res,200,{ok:true}):fail('Check the message and reload the conversation.',400);
+      if(action==='publish'&&!await publish(body))return fail('Use a headline and plain text within the limits.',400);
+      if(action==='posts'||action==='publish')return reply(res,200,await posts());
+      if(action==='activity')return reply(res,200,await manageMembers({action:'activity'}));
       if(action==='moderate'&&!await moderate(body))return fail('Refresh reviews and try again.',409);
       if(action==='listReviews'||action==='moderate')return reply(res,200,{reviews:await list(false)});
     if(action==='logout'){

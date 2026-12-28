@@ -1,18 +1,36 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My widgets | RevolverMaps</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+<title>My widgets | RevolverMaps</title><link rel="icon" href="icon.svg"><script src="theme.js"></script><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
 
-</head><body class="account"><header><div class="wrap"><a class="brand" href="/"><img alt="RevolverMaps" src="revolvermaps.svg"></a><nav id="main"><a href="/">Home</a><a href="/?target=gallery">Widgets</a><a href="account.html" class="active">My account</a></nav></div></header>
+</head><body class="account"><header><div class="wrap"><a class="brand" href="/"><img alt="RevolverMaps" src="revolvermaps.svg"></a><nav id="main"><a href="/">Home</a><a href="/?target=gallery">Widgets</a></nav><a href="account.html" class="profileLink accountBadge" aria-label="My account"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1c0-4 3-6 8-6s8 2 8 6v1"/></svg><span>My account</span></a></div></header>
 <div class="surface"><div class="wrap"><main><div class="auth" id="auth">
-<section class="welcome"><span class="eyebrow">RevolverMaps</span><h1>Meet your audience.</h1>
-<div id="miniWorld"></div><p>Personalize a globe, share it with your readers and follow visits as they happen.</p><small>World cities</small></section>
-<section class="credentials"><h2 id="authTitle">My account</h2><p id="storage"></p><form hidden>
-<label>Username<input name="username" autocomplete="username" required pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32"></label>
-<label id="emailRow" hidden>Email address<input name="email" type="email" autocomplete="email" maxlength="254" disabled></label>
-<label>Password<input name="password" autocomplete="current-password" type="password" required minlength="10" maxlength="128"></label>
-<label id="repeat" hidden>Confirm password<input type="password" name="confirm" autocomplete="new-password" disabled maxlength="128"></label><p class="hint" id="rules" hidden>Use 3–32 letters, digits, underscores or hyphens for your username and at least 10 characters for your password.</p>
-<button id="submit" value="login">Sign in</button><button class="quiet" type="button" id="switch">Create account</button></form></section></div>
+<section class="welcome"><span class="eyebrow">RevolverMaps</span><h1>See where your<br>visitors come from.</h1>
+<div id="miniWorld"></div><p>Customize your globe, embed it on your site and follow visits from one dashboard.</p><a href="demo.html">Explore the demo ↗</a></section>
+<section class="credentials">
+<div class="authChoice" role="group" aria-label="Account access"><button id="loginMode" type="button">Sign in</button><button id="registerMode" type="button">Sign up</button></div>
+<h2 id="authTitle">Welcome back</h2><p id="authIntro">Sign in to manage your visitor maps.</p>
+<form hidden>
+<div id="identity" hidden><label for="type">Account type</label><select id="type" name="type"><option value="person">Individual</option><option value="company">Company</option></select>
+<div class="namePair"><div><label for="first">First name</label><input id="first" name="first" autocomplete="given-name" maxlength="80"></div><div><label for="surname">Surname</label><input id="surname" name="surname" autocomplete="family-name" maxlength="80"></div></div>
+<div id="org"><label for="company">Company name</label><input id="company" name="company" autocomplete="organization" maxlength="80"></div></div>
+<label for="username">Username</label><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username" required pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32">
+<div id="emailRow" hidden><label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="254" disabled></div>
+<label for="password">Password</label><div class="secretField"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required minlength="10" maxlength="128"></div>
+<div id="repeat" hidden><label for="confirm">Confirm password</label><div class="secretField"><input id="confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repeat your password" minlength="10" maxlength="128" disabled></div></div>
+<p class="hint" id="rules" hidden>Use 3–32 letters, numbers, underscores or hyphens for your username and at least 10 characters for your password.</p>
+<details id="network" hidden><summary>Website details · optional</summary><label for="website">Website address</label><input id="website" name="website" type="url" placeholder="https://example.com" maxlength="300"><label for="serverIP">Your website’s server IP</label><input id="serverIP" name="serverIP" maxlength="45">
+<label class="retain"><input type="checkbox" name="retain" value="yes"> Save my signup IP for support and account exports. I can request removal through feedback.</label></details>
+<input type="hidden" name="fax"><div id="challenge"></div><p role="alert" id="authError"></p><button id="submit" type="submit" value="login">Sign in</button>
+<p class="authAlt"><span id="switchHint">New here?</span> <button type="button" id="switch">Create account</button></p></form>
+<p id="storage"></p>
+<div class="authLegal"><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></div>
+</section></div>
 <section hidden id="member"><div class="sectionTitle"><h1>My widgets</h1><button class="quiet" id="logout">Sign out</button></div>
-<p id="summary"></p><div class="metrics" id="usage"></div>
-<div class="sectionTitle"><h2>Visitor maps</h2><button id="create">+ New map</button></div><div id="list"></div><p><a href="/#reviews">Review your experience →</a></p><section id="pricing"></section></section>
-<p role="status" id="notice"></p><a href="demo.html">Try the live visitor demo</a></main></div></div>
+<p id="summary"></p><div class="metrics" id="usage"></div><section id="renewal" aria-live="polite"></section><div id="payments" hidden aria-live="polite"></div>
+<div class="sectionTitle"><h2>Visitor maps</h2><button id="create">+ New map</button></div><div id="mapTools" class="actions"></div><div id="list"></div><section id="referrals" hidden>
+<h2>Invite a friend</h2>
+<p>Share your personal link. When a friend creates an account through it, we count their signup here. Only their first verified purchase qualifies. Free trials and renewals earn no commission.</p>
+<div class="actions"><input aria-label="Your referral link" id="referralLink" readonly><button type="button" id="copyInvite">Copy referral link</button></div>
+<p id="referralPolicy"></p><strong id="referralStats"></strong><div role="status" id="inviteStatus"></div>
+</section><section id="reviews"></section><section id="pricing"></section></section>
+<p role="status" id="notice"></p></main></div></div>
 <script src="build.js"></script><script src="locations.js"></script><script src="globe.js"></script><script src="account.js"></script><div class="mk">© 2026 Michael Karina. All rights reserved.</div></body></html>

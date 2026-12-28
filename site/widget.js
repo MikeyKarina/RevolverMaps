@@ -6,7 +6,7 @@
   const frame=document.createElement('iframe');
   frame.title='RevolverMaps visitor statistics · Recreated by Michael Karina';
   frame.style.cssText='display:block;border:0;margin:auto;max-width:100%;width:'+(url.searchParams.get('s')==='0'?'100%':width+'px')+';'+
-    (kind==='link'?'height:30px;':'height:auto;aspect-ratio:'+(['map','chart'].includes(kind)?'2':'1'));
+    (kind==='link'?'height:30px;':kind==='counter'?'height:100px;':['card','flags'].includes(kind)?'height:240px;':'height:auto;aspect-ratio:'+(['map','chart'].includes(kind)?'2':'1'));
   frame.src=url.origin+'/widget.html'+url.search;
   frame.referrerPolicy='origin';
   // A document containing only the snippet is parsed as a script in <head>.
