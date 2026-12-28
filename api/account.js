@@ -272,7 +272,8 @@ export default async function account(req,res){
         if(configured){const saved=JSON.parse(await get(k));await db('SADD','rm:issued',...saved.ids);await db('SET','rm:owner:'+saved.ids[0],k)}
       }
     }
-    const raw=k&&await get(k);
+    // A different function instance may still have a member list from before signup.
+    const raw=k&&(persistent&&action==='status'?await memberRecord(k,0):await get(k));
     let user=raw?JSON.parse(raw):persistent?null:recovered;
     if((user?.name==='Mike'&&!isOwner)||user?.removed||(user?.epoch||0)!==Number(epoch||0))user=null;
     if(action==='status')return done(user);

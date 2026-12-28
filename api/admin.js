@@ -77,7 +77,7 @@ export default async function admin(req,res){
       if(action==='threads')return reply(res,200,{threads:await threads()});
       if(action==='respond')return await chat(body,body.name,true)?reply(res,200,{ok:true}):fail('Check the message and reload the conversation.',400);
       if(action==='publish'&&!await publish(body))return fail('Use a headline and plain text within the limits.',400);
-      if(action==='posts'||action==='publish')return reply(res,200,await posts());
+      if(action==='posts'||action==='publish')return reply(res,200,await posts(true));
       if(action==='activity')return reply(res,200,await manageMembers({action:'activity'}));
       if(action==='moderate'&&!await moderate(body))return fail('Refresh reviews and try again.',409);
       if(action==='listReviews'||action==='moderate')return reply(res,200,{reviews:await list(false)});
@@ -125,7 +125,7 @@ export default async function admin(req,res){
       if(action==='threads')return reply(res,200,{threads:await threads()});
       if(action==='respond')return await chat(body,body.name,true)?reply(res,200,{ok:true}):fail('Check the message and reload the conversation.',400);
       if(action==='publish'&&!await publish(body))return fail('Use a headline and plain text within the limits.',400);
-      if(action==='posts'||action==='publish')return reply(res,200,await posts());
+      if(action==='posts'||action==='publish')return reply(res,200,await posts(true));
       if(action==='activity')return reply(res,200,await manageMembers({action:'activity'}));
       if(action==='moderate'&&!await moderate(body))return fail('Refresh reviews and try again.',409);
       if(action==='listReviews'||action==='moderate')return reply(res,200,{reviews:await list(false)});

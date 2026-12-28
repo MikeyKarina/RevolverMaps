@@ -136,6 +136,7 @@ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{
   for(const tab of document.querySelectorAll('[data-panel]'))tab.setAttribute('aria-pressed',String(tab===b));
   for(const section of document.querySelectorAll('#dashboard>.panel'))section.hidden=section.id!==b.dataset.panel;
   if(b.dataset.panel==='conversations')readChats().catch(e=>msg(e.message));
+  if(b.dataset.panel==='overview')refreshNotice();
   if(b.dataset.panel==='publishing')loadPosts().catch(e=>msg(e.message));
   if(b.dataset.panel==='activity')loadActivity();
   if(b.dataset.panel==='moderation')loadReviews();
@@ -283,6 +284,7 @@ function nodeFor(tag,text,cls){const el=document.createElement(tag);el.textConte
 $('#exportProfiles').onclick=async()=>{try{saveRecord('customers',(await call('members')).users)}catch(e){msg(e.message)}};
 $('#exportChats').onclick=async()=>{try{saveRecord('feedback',(await call('threads')).threads)}catch(e){msg(e.message)}};
 async function briefing(d){
+  if(!$('#overview').hidden)refreshNotice();
   const h=new Date().getHours(),bars=$('#hourBars'),values=d.hours.slice(-24),peak=Math.max(...values,1);
   bars.replaceChildren();
   values.forEach((n,i)=>{
@@ -328,7 +330,23 @@ $('#respond').onsubmit=async e=>{
   catch(err){$('#sent').textContent=err.message}finally{b.disabled=false}
 };
 const postForm=$('#publisher'),fields=postForm.elements;
-let bulletin={};
+let bulletin={},noticeVersion=0;
+function showNotice(banner){
+  const box=$('#activeNotice'),copy=nodeFor('div',''),edit=nodeFor('button',banner?'Edit announcement':'Create announcement');
+  box.hidden=false;
+  copy.append(nodeFor('small',banner?'Homepage announcement · Published':'Homepage announcement'),
+    nodeFor('h3',banner?.title||'No announcement is live'));
+  if(banner)copy.append(nodeFor('p',banner.text));
+  edit.type='button';edit.onclick=()=>$('[data-panel=publishing]').click();
+  box.replaceChildren(copy,edit);
+}
+async function refreshNotice(){
+  const version=++noticeVersion;
+  try{
+    const d=await call('posts');
+    if(version===noticeVersion)showNotice(d.banner);
+  }catch(err){msg('Could not load the current announcement. '+err.message)}
+}
 for(const [key,v] of Object.entries(EDITION.pages))fields.page.add(new Option(v[1]||key,key));
 function updatePreview(){
   const box=$('#postPreview');box.className='promo '+fields.kind.value;
@@ -342,12 +360,26 @@ function setEditor(){
 fields.kind.onchange=fields.page.onchange=setEditor;postForm.oninput=updatePreview;
 async function loadPosts(values){
   const area=$('#posted');
-  bulletin=await call(values?'publish':'posts',values||{});
+  const version=++noticeVersion;
+  const data=await call(values?'publish':'posts',values||{});
+  if(version!==noticeVersion&&!values)return;
+  bulletin=data;
+  showNotice(bulletin.banner);
+  if(!values){
+    fields.kind.value=bulletin.banner?.kind||'release';
+    $('#postStatus').textContent=bulletin.banner?'Editing the published announcement. Publish to replace it.':'';
+  }
   area.replaceChildren();
   if(values)$('#postStatus').textContent='Saved. Reload the public page in 30 seconds to check the change.';
   for(const n of [bulletin.banner,...(bulletin.news||[])].filter(Boolean)){
     const item=nodeFor('article',''),remove=nodeFor('button',n.kind?'Remove banner':'Remove article','quiet');
-    item.append(nodeFor('h3',n.title),nodeFor('p',n.text),remove);area.append(item);
+    item.append(nodeFor('h3',n.title),nodeFor('p',n.text));
+    if(n.kind){
+      const edit=nodeFor('button','Edit announcement');edit.type='button';
+      edit.onclick=()=>{fields.kind.value=n.kind;setEditor();fields.title.focus()};
+      item.append(edit);
+    }
+    item.append(remove);area.append(item);
     remove.onclick=()=>{if(confirm('Remove this public item?'))loadPosts({kind:n.kind?'clear':'delete',at:n.at}).catch(e=>msg(e.message))};
   }
   setEditor();

@@ -1,7 +1,9 @@
 let billingMode=null,kenyaMode=false,hostedKenya=false;
 async function account(action,params={}){
-  const res=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
-  const data=await res.json();if(!res.ok)throw Error(data.error);return data;
+  const res=await fetch('/api/account',{credentials:'same-origin',cache:'no-store',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
+  const data=await res.json();if(!res.ok)throw Error(data.error);
+  if(action==='status'&&!Object.hasOwn(data,'user'))throw Error('Could not check your session.');
+  return data;
 }
 if(location.pathname.endsWith('/account.html')){
   const $=sel=>document.querySelector(sel),form=$('form');
@@ -110,6 +112,15 @@ if(location.pathname.endsWith('/account.html')){
     try{
       $('#notice').textContent='';
       const {user,temporary,blob,checkout,cardCheckout,kenya,recipient,hostedMpesa}=await account(action,params);
+      if(['register','login','logout'].includes(action)){
+        try{localStorage.setItem('rm-session-change',String(Date.now()))}catch{}
+      }
+      if(user?.active&&['status','register','login'].includes(action)&&/^(home|setup[a-z0-9]*)$/.test(dest)){
+        const mapId=new URLSearchParams(location.search).get('i');
+        const params=new URLSearchParams({target:dest});
+        if(user.ids.includes(mapId))params.set('i',mapId);
+        location.replace('/?'+params);return;
+      }
       billingMode=cardCheckout;kenyaMode=kenya;hostedKenya=hostedMpesa;
       $('#payments').replaceChildren();$('#payments').hidden=true;
       if(!user&&new URLSearchParams(location.search).has('reference'))$('#notice').textContent='Sign in with the account used at checkout to check payment status.';
@@ -154,7 +165,7 @@ if(location.pathname.endsWith('/account.html')){
         if(dest==='reviews'){writer.querySelector('details').open=true;writer.scrollIntoView()}
       }
       }
-      if(['register','login'].includes(action)&&/^(home|setup[a-z0-9]*)$/.test(dest)){location.href='/?target='+dest;return}
+
       const tools=$('#mapTools'),note=document.createElement('span');
       note.textContent=!user.active?'Renew to edit your maps.':user.agency?'Custom names, client groups and CSV export':user.custom?'Give your maps private names to keep them organized.':'Upgrade to Pro to name maps and manage multiple sites.';
       tools.append(note);
@@ -316,7 +327,7 @@ function renderPlans(container,member){
     <p class="termNote" aria-live="polite"></p>
     <div class="order" hidden></div>
     <div class="paySteps"><h3>How to get started</h3>
-    <ol><li><b>Start a trial</b>Register or sign in. No card is needed for the trial.</li><li><b>Choose a widget</b>Select a map, then set the style and size.</li><li><b>Publish your map</b>Paste the code into an HTML block and open the page.</li></ol>
+    <ol><li>${member?'<b>Open your dashboard</b>Choose Customize next to your map.':'<b>Start a trial</b>Register or sign in. No card is needed for the trial.'}</li><li><b>Choose a widget</b>Select a map, then set the style and size.</li><li><b>Publish your map</b>Paste the code into an HTML block and open the page.</li></ol>
     ${member?'':'<a class="button" href="/account.html?register">Start free trial ↗</a>'}</div>`;
   const order=container.querySelector('.order'),cards=container.querySelector('.plans');
   function review(scroll){
@@ -553,9 +564,6 @@ function memberTools(user){
   update();box.poll=setInterval(()=>{if(!document.hidden)update()},45000);
 }
 async function publicTools(page,main,user){
-  if(user?.owner){
-    const back=rmText('a','Admin dashboard ↗','ownerLink');back.href='/admin';document.querySelector('header').after(back);
-  }
   try{
     const d=await account('posts');
     let closed;

@@ -11,6 +11,9 @@
     pixels = ctx.getImageData(0,0,2048,1024).data;
   };
 
+  // The first map frame uses one local atlas, packed from the 257 bundled flag-icons SVGs.
+  const atlas=new Image(),tiles=new Map(["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CP","CR","CU","CV","CW","CX","CY","CZ","DE","DG","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","EU","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","IC","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PC","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","UN","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","XK","XX","YE","YT","ZA","ZM","ZW"].map((code,i)=>[code,i]));
+  if(window.RM_FLAG_SHEET)atlas.src=window.RM_FLAG_SHEET;
   const flagCache = new Map();
   function flag(code) {
     if (!/^[A-Z]{2}$/.test(code)) return;
@@ -207,7 +210,7 @@
     if(link) {
       a.style.cssText='display:inline-block;color:#004680;font:bold 14px/28px Poppins,Arial,sans-serif;text-decoration:underline';
       box.append(a);
-      const update=d=>a.textContent=d.sample?'Example statistics':'Visitor statistics · '+(d.offline?'Unavailable':d.total.toLocaleString()+(d.total===1?' visit':' visits'));
+      const update=d=>a.textContent=d.sample&&!opt.preview?'Example statistics':'Visitor statistics · '+(d.offline?'Unavailable':d.total.toLocaleString()+(d.total===1?' visit':' visits'));
       update(data);return {update};
     }
     style.aspectRatio=flat||chart?'2':'1';
@@ -216,7 +219,8 @@
     canvas.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y';
     canvas.setAttribute('role','img');
     box.append(canvas,a);
-    let lon=15,lat=opt.tilt??16,zoom=(opt.zoom??100)/100,drag,visible=true,raf,grid,frame,size,prev=0,changed=true;
+    let lon=32,lat=opt.tilt??12,zoom=(opt.zoom??100)/100,drag,visible=true,raf,grid,frame,size,prev=0,changed=true;
+    let previewPlaying=false,waitingForFlags=false;
     let paused=matchMedia('(prefers-reduced-motion: reduce)').matches || !opt.speed;
     let focused=false,manual=false;
     const stop=document.createElement('button');
@@ -301,11 +305,24 @@
     document.fonts?.ready.then(()=>{changed=true});
     const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting});
     observer.observe(host);
+    function paintFlag(code,x,y,width){
+      const tile=tiles.get(code);
+      if(atlas.naturalWidth&&tile!==undefined){
+        ctx.drawImage(atlas,(tile%16)*48,(tile>>4)*32,48,32,x,y,width,width*.6);
+        return;
+      }
+      const img=flag(code);
+      if(opt.preview&&img&&!img.complete)waitingForFlags=true;
+      drawFlag(ctx,img,x,y,width);
+    }
     const waves=[];
+    // Cycle neighboring city names through two readable positions. Live visitors take precedence.
+    const focusPairs=[['Nairobi','Dodoma'],['Meru','Arusha'],['Kericho','Dar es Salaam'],['Kisii','Mwanza'],['Mombasa','Zanzibar'],['Kisumu','Moshi'],['Nakuru','Tanga']];
+    let firstFrame;
     function tick(t) {
       if(!box.isConnected){observer.disconnect();return}
       raf=requestAnimationFrame(tick);
-      if((!chart&&!pixels)||!visible||t-prev<(drag?16:opt.static?180:40))return;
+      if((!chart&&(!pixels||(!tiny&&opt.labels&&atlas.src&&!atlas.complete)))||!visible||t-prev<(drag?16:opt.static&&!previewPlaying?180:40))return;
       const dt=Math.min(t-prev,100);prev=t;
       const w=box.clientWidth,h=box.clientHeight;
       if(!w||!h)return;
@@ -314,9 +331,14 @@
       if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
         canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);changed=true;
       }
-      if(!paused&&!drag&&rotate&&!opt.static){lon=(lon+dt*opt.speed/1000)%360;changed=true}
+      if(opt.preview&&!previewPlaying){
+        if(!changed&&!waitingForFlags)return;
+        t=0;
+      }
+      if(rotate&&!drag&&(previewPlaying||(!paused&&!opt.static))){lon=(lon+dt*opt.speed/1000)%360;changed=true}
       if(!changed&&(chart||(!opt.labels&&opt.static)))return;
       ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
+      if(opt.preview)waitingForFlags=false;
       if(space){
         ctx.fillStyle='#e6f4ff';
         for(let i=0;i<Math.min(stars.length,Math.ceil(w*h/560));i++){
@@ -359,6 +381,11 @@
       }
       changed=false;
       const points=[],byPlace=new Map(),u=Math.sin(lat*rad),v=Math.cos(lat*rad);
+      const labels=opt.labels&&!tiny&&w>=96;
+      const dot=(x,y,live,recent)=>{
+        ctx.fillStyle=opt.recent&&recent?opt.recent:opt.color;ctx.strokeStyle=live?'#fff':'#ffbc99';ctx.lineWidth=live ? .9 : .45;
+        ctx.beginPath();ctx.arc(x,y,tiny?1.6:opt.dot,0,Math.PI*2);ctx.fill();ctx.stroke();
+      };
       for(const [rank,p] of data.places.entries()){ 
         const l=(p.lon-lon)*rad,b=p.lat*rad,z=Math.cos(l)*Math.cos(b);
         const depth=z*v+Math.sin(b)*u;
@@ -368,13 +395,12 @@
         const live=!data.sample&&(!data.backdrop||rank<data.realPlaces);
         const projected={x,y,p,depth:flat?1:depth,live};
         points.push(projected);if(data.backdrop||data.sample)byPlace.set(p,projected);
-        ctx.fillStyle=opt.recent&&live&&rank<3?opt.recent:opt.color;ctx.strokeStyle=live?'#fff':'#ffbc99';ctx.lineWidth=live ? .9 : .45;
-        ctx.beginPath();ctx.arc(x,y,tiny?1.6:opt.dot,0,Math.PI*2);ctx.fill();ctx.stroke();
+        // Never discard a real location. Decorative dots appear only with their country flag.
+        if(live||!labels)dot(x,y,live,live&&rank<3);
       }
       const used=[],liveDots=points.filter(point=>point.live).slice(0,6);
       const dense=data.backdrop||data.sample;
       const first=dense?Math.floor(t/6300)*17%Math.max(1,points.length):0;
-      const labels=opt.labels&&!tiny&&w>=96;
       const font=clamp(Math.round(w/32),10,13);
       const family=opt.font||'Montserrat';
       ctx.font='550 '+font+'px '+family+',Arial';
@@ -387,7 +413,7 @@
       // Favor labels extending over empty space so clusters of flags stay visible.
       const cols=Math.ceil(w/16)+1,rows=Math.ceil(h/16)+1;
       const density=new Uint16Array(cols*rows);
-      if(data.backdrop)for(const {x,y} of points){
+      if(dense)for(const {x,y} of points){
         if(x>=0&&x<w&&y>=0&&y<h)density[Math.floor(y/16)*cols+Math.floor(x/16)]++;
       }
       function crowd(l,b,tw){
@@ -396,36 +422,53 @@
           for(let i=Math.floor(l/16);i<=Math.floor((l+tw)/16);i++)cost+=density[j*cols+i];
         return cost;
       }
+      firstFrame??=t;
+      const focus=dense?focusPairs[Math.floor(Math.max(0,t-firstFrame)/4100)%focusPairs.length]:[];
+      const order=[];
+      for(let i=0;i<liveDots.length;i++)order.push(points[i]);
+      if(dense)for(const [index,city] of focus.entries()){
+        const match=points.find(({p,live,depth})=>!live&&depth>.17&&p.city===city&&p.country===(index?'TZ':'KE'));
+        if(match){match.featured=index+1;order.push(match)}
+      }
       const priority=liveDots.length;
       const pool=points.length-priority;
-      for(let idx=0;labels&&w>=142&&idx<points.length;idx++){
-        const point=points[idx<priority?idx:priority+(idx-priority+first)%pool];
+      for(let idx=0;labels&&w>=142&&idx<order.length+pool;idx++){
+        const point=idx<order.length?order[idx]:points[priority+(idx-order.length+first)%pool];
+        if(idx>=order.length&&point.featured)continue;
         const {x,y,p,depth}=point;
         if(x<0||x>w||y<0||y>h||depth<.17||!p.city)continue;
         const key=p.country+'/'+p.city;
         if(named.has(key))continue;
         const text=p.city.slice(0,22),second=two?(p.region||p.country||''):'';
-        const fw=p.country?Math.round(font*1.52):0;
+        const fw=tiles.has(p.country)?Math.round(font*1.88):0;
+        if(!fw&&!point.live)continue;
+        // Leave space for tightly grouped pins near the Great Lakes.
+        if(!point.live&&dense&&p.lat>-10&&p.lat<7&&p.lon>27&&p.lon<44&&!point.featured)continue;
         const tw=Math.max(ctx.measureText(text).width,ctx.measureText(second).width)+fw+7;
         const gap=opt.dot+(point.live?7:3);
         const center=clamp(x-tw/2,2,w-tw-2);
         const candidates=[[center,y-th-gap]];
-        if(data.backdrop)candidates.push([center,y+gap],[x+gap,y-th/2],[x-gap-tw,y-th/2],
+        if(point.featured){
+          const side=point.featured===1?-1:1,edge=clamp(x+side*(gap+13)-(side<0?tw:0),2,w-tw-2);
+          candidates.unshift([edge,y+side*th*.9-th/2],[edge,y+side*th*1.55-th/2]);
+        }
+        if(dense||point.live)candidates.push([center,y+gap],[x+gap,y-th/2],[x-gap-tw,y-th/2],
           [x-fw/2,y-th-gap],[x-tw+fw/2,y+gap]);
         const fits=candidates.filter(([l,b])=>l>=2&&l+tw<=w-2&&b>=15&&b+th<=h-24&&
           !collision(l,b,l+tw,b+th)&&!coversLive(l,b,l+tw,b+th));
         if(!fits.length)continue;
         let fit=fits[0],score=Infinity;
-        if(data.backdrop)for(const candidate of fits){
+        if(dense&&!point.featured)for(const candidate of fits){
           const cost=crowd(candidate[0],candidate[1],tw);
           if(cost<score){fit=candidate;score=cost}
         }
-        if(data.backdrop&&!point.live&&score>7+3600/w)continue;
+        if(dense&&!point.featured&&!point.live&&score>7+3600/w)continue;
         const [left,top]=fit;
         used.push([left,top,left+tw,top+th]);named.add(key);
+        point.paired=true;if(!point.live)dot(x,y,false,false);
         ctx.strokeStyle='#d6edff99';ctx.lineWidth=.8;
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(clamp(x,left,left+tw),clamp(y,top,top+th));ctx.stroke();
-        ctx.save();ctx.shadowColor='#000a1d';ctx.shadowBlur=2.5;ctx.shadowOffsetY=1;
+        ctx.save();ctx.shadowColor='#000a1d';ctx.shadowBlur=3;ctx.shadowOffsetY=1;
         if(strengthen&&ctx.strokeText){
           ctx.strokeStyle='#fff';ctx.lineWidth=.32;
           ctx.strokeText(text,left+fw+5,top+font+1);
@@ -434,28 +477,34 @@
         ctx.fillStyle='#fff';ctx.fillText(text,left+fw+5,top+font+1);
         if(second)ctx.fillText(second,left+fw+5,top+2*font+3);
         ctx.restore();
-        if(fw)drawFlag(ctx,flag(p.country),left+1,top+2,fw);
+        if(fw)paintFlag(p.country,left+1,top+2,fw);
         if(used.length>=budget)break;
       }
-      if(labels&&points.length>2){
-        const width=clamp(Math.round(w/32),7,15),height=width*.6;
+      if(labels&&points.length){
+        const width=clamp(Math.round(w/24),12,22),height=width*.6;
         const pins=[],cellX=width+1,cellY=height+1,cols=Math.ceil(w/cellX)+2;
         const occupied=new Uint16Array(cols*(Math.ceil(h/cellY)+2));
-        const offsets=dense?[[0,0],[0,height+6],[-width*.68,-2],[width*.68,-2],[0,-height-2]]:[[0,0]];
+        const across=width/2+opt.dot+1,below=height+2*opt.dot+2;
+        const offsets=[[0,-1],[0,below-1],[across,below/2-1],[-across,below/2-1],
+          [-across+2,-1],[across-2,-1],[-across+2,below-1],[across-2,below-1],
+          [0,-height-3],[0,below+height+1],[width+3,0],[-width-3,0]];
+        const extraOffsets=[...offsets,[-width-2,-height-2],[width+2,-height-2],[-width-2,below+height+1],[width+2,below+height+1],
+          [-1.65*width,-2],[1.65*width,-2],[0,below+height*2+2],[0,-height*2-3]];
         for(let j=0;j<points.length;j++){
           const {x,y,p,depth}=points[j];
-          if(!p.country||depth<.095||x<0||x>w||y<0||y>h||named.has(p.country+'/'+p.city))continue;
-          for(const [dx,dy] of offsets){
+          if(!tiles.has(p.country)||x<0||x>w||y<0||y>h||points[j].paired)continue;
+          for(const [dx,dy] of (points[j].live||p.country==='KE'||p.country==='TZ'?extraOffsets:offsets)){
             const l=x-width/2+dx,bottom=y-opt.dot+dy,top=bottom-height;
-            if(l<1||top<14||l+width>w-1||bottom>h-23||collision(l,top,l+width,bottom)||coversLive(l,top,l+width,bottom))continue;
+            if(l<1||top<2||l+width>w-1||bottom>h-23||coversLive(l,top,l+width,bottom))continue;
             const cell=1+Math.floor(l/cellX)+(1+Math.floor(top/cellY))*cols;
             let clash=false;
             for(let row=-1;row<=1&&!clash;row++)for(let col=-1;col<=1;col++){
               const other=pins[occupied[cell+row*cols+col]-1];
               if(other&&Math.abs(other.l-l)<cellX&&Math.abs(other.top-top)<cellY){clash=true;break}
             }
-            if(clash)continue;
+            if(clash||collision(l,top,l+width,bottom))continue;
             occupied[cell]=pins.push({l,top,code:p.country});
+            points[j].paired=true;if(!points[j].live)dot(x,y,false,false);
             if(dx||dy){
               ctx.strokeStyle='#ffffff77';ctx.lineWidth=.55;
               ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,top+height/2);ctx.stroke();
@@ -463,10 +512,10 @@
             break;
           }
         }
-        for(const pin of pins)drawFlag(ctx,flag(pin.code),pin.l,pin.top,width);
+        for(const pin of pins)paintFlag(pin.code,pin.l,pin.top,width);
       }
       // City ripples are decorative. Only recorded loads enter the statistics.
-      if(!tiny&&w>=96&&(opt.pulse??5)>0&&!opt.static&&!reduced){
+      if(!tiny&&w>=96&&(opt.pulse??5)>0&&(previewPlaying||(!opt.static&&!reduced))){
         const ripple=(x,y,phase,real)=>{
           const radius=opt.dot+1+(opt.radius??clamp(w/25,7,18))*phase;
           ctx.globalAlpha=1-phase**3;
@@ -481,13 +530,13 @@
           for(let i=0;i<count;i++){
             const clock=now+i*.618034;
             const cycle=Math.floor(clock),wave=waves[i],current=wave?.cycle===cycle&&byPlace.get(wave.place);
-            if(current&&current.depth>.09){
+            if(current&&(!labels||current.paired)&&current.depth>.09){
               taken.push(current);ripple(current.x,current.y,clock%1,false);continue;
             }
             const start=(i*43+cycle*23)%points.length;
             for(let k=0;k<14;k++){
               const {x,y,live,depth,p}=points[(start+k*7)%points.length];
-              if(live||depth<.18||x<3||x>w-3||y<10||y>h-18||collision(x-3,y-3,x+3,y+3)||
+              if(live||(labels&&!byPlace.get(p)?.paired)||depth<.18||x<3||x>w-3||y<10||y>h-18||collision(x-3,y-3,x+3,y+3)||
                 taken.some(p=>(p.x-x)**2+(p.y-y)**2<225))continue;
               waves[i]={cycle,place:p};taken.push({x,y});ripple(x,y,clock%1,false);break;
             }
@@ -502,7 +551,11 @@
       }
     }
     raf=requestAnimationFrame(tick);
-    return {update,setDotSize,appearance(theme,dot,color){
+    return {update,setDotSize,setPreview(on){
+      if(!opt.preview)return;
+      previewPlaying=on;changed=true;prev=0;
+      if(!on){lon=32;waves.length=0}
+    },appearance(theme,dot,color){
       if(Object.hasOwn(textures,theme))opt.theme=theme;
       if(color)opt.color=color;
       if(dot)setDotSize(dot);

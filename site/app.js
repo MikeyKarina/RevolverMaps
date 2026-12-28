@@ -23,30 +23,14 @@
   const other={styles:'Globe styles',install:'Installation',pricing:'Pricing',faq:'FAQ / Help',stats:'Live Statistics',colorpicker:'Color Picker',ip:'My IP Address'};
   const target=q.get('target')||document.body.dataset.page;
   const page=Object.hasOwn({...about,...gallery,...legal,...other},target)?target:'home';
-  const active=Object.hasOwn(gallery,page)?'gallery':Object.hasOwn(about,page)?'home':'faq';
+  const active=Object.hasOwn(gallery,page)?'gallery':Object.hasOwn(about,page)?'home':page;
   function nav(entries,selected){
     return Object.entries(entries).map(([k,v])=>`<a href="?target=${k}" ${k===selected?'class="active" aria-current="page"':''}>${v}</a>`).join('');
   }
   $('#main').innerHTML=nav({home:'About',gallery:'Widgets',styles:'Styles',install:'Install',pricing:'Pricing',faq:'Help'},active);
-  $('#tabs').innerHTML=nav(active==='gallery'?gallery:active==='home'?about:Object.hasOwn(legal,page)?legal:{[page]:other[page]},page);
-  if(active==='gallery'){
-    const tabs=$('#tabs');tabs.className='widgetNav';tabs.innerHTML=nav({gallery:'All widgets'},page);
-    for(const [title,keys] of [['Globes',['setupgl','setup','setupminigl','setupmini']],['Maps',['setupplain','setup2d']],['Counters',['setupcard','setupcounter','setupflags','setup24']],['Links',['setupbutton','setuplink']]]){
-      const d=document.createElement('details');
-      d.innerHTML='<summary>'+title+'</summary><div>'+nav(Object.fromEntries(keys.map(k=>[k,gallery[k]])),page)+'</div>';
-      d.classList.toggle('current',keys.includes(page));
-      d.ontoggle=()=>{if(d.open)for(const other of tabs.querySelectorAll('details'))if(other!==d)other.open=false};
-      tabs.append(d);
-    }
-    const close=()=>tabs.querySelectorAll('details').forEach(d=>d.open=false);
-    document.addEventListener('click',e=>{if(!tabs.contains(e.target))close()});
-    tabs.addEventListener('keydown',e=>{if(e.key==='Escape'){tabs.querySelector('details[open] summary')?.focus();close()}});
-    tabs.addEventListener('focusout',e=>{if(e.relatedTarget&&!tabs.contains(e.relatedTarget))close()});
-  }
   if(page==='home'){
     document.body.classList.add('home');
     const header=document.querySelector('header .wrap');
-    $('#tabs').hidden=true;
     $('#main').innerHTML=[
       ['?target=home','Home','M3 13 12 3l9 10-3 1v6h-4v-5h-4v5H6v-6z'],
       ['?target=gallery','Widgets','M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5'],
@@ -73,7 +57,7 @@
   };
   const main=$('main');
   const setup=Object.hasOwn(widgets,page);
-  let member=null;
+  let member=null,sessionError=false;
   const profile=document.createElement('a');
   profile.href=(file?build.publicOrigin||'https://revolvermaps-live-mk.vercel.app':'')+'/account.html';
   profile.className='profileLink accountBadge';
@@ -82,20 +66,49 @@
   profile.title='Sign in or create an account';
   document.querySelector('header .wrap').append(profile);
   if(!file){
-    if(page==='home'||page==='pricing'||setup){
+    const needsSession=setup||['home','gallery','pricing','install','styles'].includes(page);
+    const getSession=async()=>{
+      try{return await account('status')}
+      catch{
+        await new Promise(resolve=>setTimeout(resolve,450));
+        return account('status');
+      }
+    };
+    const check=async()=>{
       try{
-        const data=await account('status');member=data.user;billingMode=data.cardCheckout;kenyaMode=data.kenya;hostedKenya=data.hostedMpesa;
+        const data=await getSession();
+        member=data.user;billingMode=data.cardCheckout;kenyaMode=data.kenya;hostedKenya=data.hostedMpesa;
         if(member){
           profile.classList.add('connected');profile.title='Open dashboard · '+member.name;
           profile.setAttribute('aria-label',profile.title);profile.querySelector('span').textContent='Dashboard';
         }else profile.querySelector('span').textContent='Sign in';
-      }catch{}
-    }
+      }catch{
+        sessionError=true;
+        profile.title='Check your account';
+        profile.setAttribute('aria-label',profile.title);
+      }
+    };
+    if(needsSession)await check();else check();
+    // Recheck the server after tab changes. Never store account data in the browser.
+    let checking=false,queued=false;
+    const recheck=async()=>{
+      if(checking){queued=true;return}
+      checking=true;
+      try{
+        const {user}=await account('status');
+        if(sessionError||user?.name!==member?.name||user?.plan!==member?.plan||user?.active!==member?.active)location.reload();
+      }catch{}finally{checking=false;if(queued){queued=false;recheck()}}
+    };
+    window.addEventListener('pageshow',e=>{if(e.persisted)recheck()});
+    window.addEventListener('storage',e=>{if(e.key==='rm-session-change')recheck()});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&needsSession)recheck()});
   }
   main.replaceChildren();
   const locked=setup&&member?.plan==='Starter'&&!['setupgl','setup','setupcard','setupcounter','setupflags'].includes(page);
   const signed=file||!!member?.active&&!locked;
-  const signIn=locked?'<a class="button" href="/pricing.html">See Pro plans</a>':member&&!member.active?'<a href="/account.html">Maps paused · See plans</a>':'<a class="button" href="/account.html?next='+page+'">Sign in or create an account</a>';
+  const returnTo=new URLSearchParams({next:page});
+  if(/^[a-f0-9]{24}$/.test(q.get('i')))returnTo.set('i',q.get('i'));
+  const signIn=sessionError?'<button type="button" id="retrySession">Retry account check</button>':locked?'<a class="button" href="/pricing.html">See Pro plans</a>':member&&!member.active?'<a href="/account.html">Maps paused · See plans</a>':'<a class="button" href="/account.html?'+returnTo+'">Sign in or create an account</a>';
   let id=file?Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join(''):member?.ids.at(-1);
   if(member?.ids.includes(q.get('i')))id=q.get('i');
   function setId(next){if(file||member?.ids.includes(next))id=next}
@@ -179,7 +192,7 @@
     const config=kind==='globe'?'Choose a texture, speed and dot size. Adjust labels, tilt, light, pulse and colors in the settings. Turn off Starry sky to see your own background.':kind==='map'?'Adjust marker size, pulse, labels, background and counter.':['counter','card','flags'].includes(kind)?'Set width, background and accent color. Use a dark background for light text. Select the widget to open its statistics.':'';
     const area=document.createElement('section');area.className='manual';
     area.innerHTML=`<h2>${title} installation</h2><p>${audience[key]} ${config}</p>
-      <ol><li>Sign in and choose <b>Customize</b> beside a map. Choose the widget you want. Check its ID before copying.</li><li>Adjust the preview. ${['globe','map'].includes(kind)?'Turn off preset cities to see visitor locations alone. ':''}Select a format below the preview, then copy it.</li><li>Paste it into the appropriate block, publish and open the page. Check Statistics from your account. Use just one counting widget per page for one count per load.</li></ol>
+      <ol><li>${setup&&signed?'Check your widget ID above. To switch maps, open <a href="/account.html">My saved maps</a> and choose <b>Customize</b>.':member?'Choose a map in <a href="/account.html">your dashboard</a> and select <b>Customize</b>.':'Open your account and choose <b>Customize</b> beside a map.'}</li><li>Adjust the preview. ${['globe','map'].includes(kind)?'Turn off preset cities to see visitor locations alone. ':''}Select a format below the preview, then copy it.</li><li>Paste it into the appropriate block, publish and open the page. Check Statistics from your account. Use just one counting widget per page for one count per load.</li></ol>
       <details><summary>Try a working example with preset data</summary><p>These examples use the demo ID and count no visits. Copy your personal code from the configurator for real traffic.</p></details>
       <p><b>Nothing appears?</b> Open the link directly, enable JavaScript and check the editor saved your code. Allow frames from this domain. If scripts are stripped, try the iframe. ${kind==='link'?'Give the frame at least 30 px of height.':'Check the block height and canvas support.'}</p>
       <a href="?target=${key}">Configure ${title} →</a> · <a href="?target=faq">Troubleshooting</a>`;
@@ -323,26 +336,85 @@
     const keys=['setupgl','setupcard','setupcounter','setupflags'];
     if(all)keys.push(...Object.keys(widgets).filter(k=>!keys.includes(k)));
     const tags={globe:'10 globe styles',counter:'Compact display',flags:'Top 10 countries',card:'24-hour overview',map:'World view',button:'Miniature',link:'Text only',chart:'Hourly activity'};
-    return `<section class="widgetShelf"><h2>${all?'12 ways':'Four ways'} to show <span>your visitors.</span></h2>
-      <p>Choose a widget for your website. Every design works with the same map ID.</p>
+    return `<section class="widgetShelf${all?' fullGallery':''}">${all?'':'<h2>Four ways to show <span>your visitors.</span></h2><p>Hover over a widget or tap Preview to see it in action.</p>'}
       <div class="widgetGrid">${keys.map(k=>{
         const [name,,kind,width,desc]=widgets[k];
-        return `<article><div class="displayCase is-${kind}"><div data-preset="${k}" style="width:${Math.min(width,kind==='globe'?244:360)}px"></div><small>Preview</small></div>
+        return `<article><div class="displayCase is-${kind}"><div data-preset="${k}" style="width:${Math.min(width,kind==='globe'?244:360)}px"></div><button type="button" class="previewBadge" aria-label="Preview ${name}" aria-pressed="false">Preview</button></div>
         <b>${tags[kind]}</b><h3>${k==='setupgl'?'3D Visitor Globe':name}</h3><p>${desc}</p>
         <a class="button" href="?target=${k}">Set up ${name.toLowerCase()} <span aria-hidden="true">→</span></a></article>`;
       }).join('')}</div>${all?'':'<a href="?target=gallery">Explore all 12 widget designs →</a>'}</section>`;
   }
   function startPreviews(){
+    // Every preview uses a private copy. No subscriptions or visit requests.
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    const mounted=new Map();
+    let active;
     const mount=el=>{
-      const k=el.dataset.preset;
-      const opt=preset(k);
+      const k=el.dataset.preset,opt=preset(k),kind=opt.kind;
+      const card=el.closest('article'),stage=el.parentElement,badge=stage.querySelector('.previewBadge');
       const href=!file&&build.pages?.[k]?'/'+build.pages[k][0]+'.html':'?target='+k;
-      RM.mount(el,{...opt,static:true,space:opt.kind==='globe'&&!opt.bg,stats:href},RM.demo);
+      const motion=['globe','button','map'].includes(kind);
+      const original=RM.demo;
+      const model=()=>({...original,places:original.places.map(p=>({...p})),hours:[...original.hours]});
+      let data=model(),index=0,timer;
+      const widget=RM.mount(el,{...opt,static:true,preview:true,speed:18,space:kind==='globe'&&!opt.bg,stats:href},data);
+      function advance(){
+        const n=++index;
+        if(kind==='chart'){
+          // Compress an hour into one step so the full day scrolls by.
+          const next=Math.max(1,Math.round(original.total/24*(1+.56*Math.sin(n*1.27)+.26*Math.sin(n*.6))));
+          data.total+=next-data.hours.shift();
+          data.hours.push(next);
+        }else{
+          data.total++;
+          data.hours[23]++;
+          if(kind==='flags'&&data.places.length)data.places[(n-1)%Math.min(6,data.places.length)].count++;
+        }
+        widget.update(data);
+      }
+      function stop(){
+        if(active!==stop)return;
+        active=null;clearInterval(timer);
+        badge.setAttribute('aria-pressed','false');
+        card.classList.remove('previewing');
+        if(motion)widget.setPreview(false);
+        else{index=0;data=model();widget.update(data)}
+      }
+      function play(){
+        if(active===stop||document.hidden)return;
+        active?.();active=stop;
+        badge.setAttribute('aria-pressed','true');
+        card.classList.add('previewing');
+        if(motion)widget.setPreview(true);
+        else{advance();timer=setInterval(advance,kind==='counter'?230:kind==='flags'?680:440)}
+      }
+      mounted.set(el,stop);
+      let touch=false;
+      card.addEventListener('pointerenter',event=>{
+        touch=event.pointerType==='touch';
+        if(!touch&&!reduce.matches)play();
+      });
+      card.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')stop()});
+      card.addEventListener('focusin',event=>{if(!reduce.matches&&event.target.matches(':focus-visible'))play()});
+      card.addEventListener('focusout',event=>{if(!card.contains(event.relatedTarget))stop()});
+      card.addEventListener('keydown',event=>{if(event.key==='Escape')stop()});
+      stage.addEventListener('click',event=>{
+        if(!badge.contains(event.target)&&!(touch&&event.detail))return;
+        event.preventDefault();
+        if(active===stop)stop();else play();
+      });
+      if(!reduce.matches&&card.matches(':hover')&&matchMedia('(hover:hover)').matches)play();
     };
     const lazy='IntersectionObserver' in window&&new IntersectionObserver(entries=>{
-      for(const e of entries)if(e.isIntersecting){lazy.unobserve(e.target);mount(e.target)}
-    },{rootMargin:'220px'});
+      for(const e of entries){
+        if(e.isIntersecting){if(!mounted.has(e.target))mount(e.target)}
+        else mounted.get(e.target)?.();
+      }
+    });
     for(const el of main.querySelectorAll('[data-preset]'))lazy?lazy.observe(el):mount(el);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.()});
+    document.addEventListener('pointerdown',event=>{if(!event.target.closest('.widgetGrid .previewing'))active?.()});
+    reduce.addEventListener('change',()=>active?.());
   }
   const path=i=>'?target=stats&i='+i;
 
@@ -379,7 +451,8 @@
         account('reviewStatus').then(r=>{if(r.submitted)write.textContent=r.status==='approved'?'Your review is published. Thank you!':'Your review was received. Thank you!'}).catch(()=>{});
       }else write.innerHTML='<a class="writeLink" href="/account.html?next=reviews"><span>★★★★★</span> Write a review →</a>';
     }
-    const cities=RM.demo.places.filter((_,i)=>i%4===0);
+    const africanCountries=new Set('AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW'.split(' '));
+    const cities=RM.demo.places.filter((p,i)=>i%2===0||africanCountries.has(p.country));
     const initialGlobe='earth';
     const map=RM.mount($('#sample'),{theme:initialGlobe,stats:path('demo'),counter:false,space:true,seamless:true},{...RM.demo,places:cities,total:cities.length});
     $('#sample a').title='Explore example statistics';
@@ -424,19 +497,20 @@
     main.innerHTML='<section id="pricing"></section>';
     renderPlans($('#pricing'),member);tour(main,1);
   }else if(page==='gallery'){
-    headline('Website visitor widgets','Preview a map, flag counter or stats card with preset data. Select a design for settings and installation instructions.');
+    headline('Website visitor widgets','Hover over a widget or tap Preview to see it in action with preset data. Choose a design to customize and install it.');
     main.innerHTML=showcase(true);
     startPreviews();
     tour(main,7);
   }else if(setup&&!signed){
     headline(widgets[page][0],widgets[page][4]);
-    main.innerHTML='<div class="row"><div style="width:200px"></div><div><h2>Preview with preset data</h2><p>'+(locked?'This design is available on Pro and Agency. Starter includes Globe, Classic Globe, Stats Card and both counters.':'Sign in to customize a map and generate a personal widget link.')+'</p>'+signIn+'</div></div>';
+    main.innerHTML='<div class="row"><div style="width:200px"></div><div><h2>Preview with preset data</h2><p>'+(sessionError?'We couldn’t verify your session. Check your connection and try again.':member&&!member.active?'Your plan is paused. Renew it to continue customizing your maps.':locked?'This design is available on Pro and Agency. Starter includes Globe, Classic Globe, Stats Card and both counters.':'Sign in to customize a map and generate a personal widget link.')+'</p>'+signIn+'</div></div>';
+    if(sessionError)$('#retrySession').onclick=()=>location.reload();
     RM.mount($('.row').firstChild,{...preset(page),stats:path('demo')});
     installation(main,page);tour(main,widgets[page][2]==='globe'?0:3);
   }else if(Object.hasOwn(widgets,page)){
     const opt=preset(page),globe=opt.kind==='globe'||opt.kind==='button',map=opt.kind==='map',metric=['card','flags','counter'].includes(opt.kind);
     headline('RevolverMaps '+widgets[page][1],widgets[page][4]);
-    main.innerHTML=`<h2 style="color:#b42600">Setup</h2><div class="setup"><form>
+    main.innerHTML=`<div class="setup"><form>
     <h3>1. Widget Settings</h3>
     ${feature('size')&&opt.kind==='globe'?`<label>Size <select name="sizeMode"><option value="auto" ${opt.responsive?'selected':''}>Responsive</option><option value="320">Large · 320px</option><option value="270">Medium · 270px</option><option value="220">Small · 220px</option><option value="custom" ${!opt.responsive?'selected':''}>Custom</option></select></label>`:''}
     <label>Width in pixels <input name="width" type="number" min="${metric?180:40}" max="900" value="${opt.width}"></label>
@@ -592,6 +666,18 @@
       anchor.href=href(key)+url.search+url.hash;
     }
     if(!['home','stats','ip'].includes(page))main.insertAdjacentHTML('afterbegin','<div class="trail"><a href="/">Home</a> / '+(setup?'<a href="/widgets.html">Widgets</a> / ':'')+build.pages[page][1]+'</div>');
+    if(setup){
+      const trail=main.querySelector('.trail'),picker=document.createElement('select');
+      picker.setAttribute('aria-label','Switch widget');
+      for(const [title,keys] of [['Globes',['setupgl','setup','setupminigl','setupmini']],['Maps',['setupplain','setup2d']],['Counters',['setupcard','setupcounter','setupflags','setup24']],['Links',['setupbutton','setuplink']]]){
+        const group=document.createElement('optgroup');group.label=title;
+        for(const key of keys)group.append(new Option(gallery[key],key,false,key===page));
+        picker.append(group);
+      }
+      picker.onchange=()=>location.assign(href(picker.value)+(id?'?i='+encodeURIComponent(id):''));
+      const path=document.createElement('span');path.append(...trail.childNodes);
+      trail.classList.add('switchWidget');trail.append(path,picker);
+    }
     if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView?.();
   }
   if(!file)publicTools(page,main,member);

@@ -146,6 +146,7 @@ export async function publish(html){
     const head=`<title>${title}</title>
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${address}">
+${['home','gallery','styles','setupgl','setup','setupmini','setupminigl','setupplain','setup2d'].includes(key)?'<link rel="preload" as="image" href="/earth.png" fetchpriority="high">':''}
 ${privateRoute?'<meta name="robots" content="noindex,follow">':'<meta name="robots" content="index,follow,max-image-preview:large">'}
 <meta property="og:site_name" content="RevolverMaps">
 <meta property="og:locale" content="en_US">
